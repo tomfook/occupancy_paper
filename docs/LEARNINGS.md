@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-13 (knowledge@fdd84e4) — narrowed (all 3 entries are dated 2026-12-13, so all were judged). Graduated 0 / candidates 2 / deferred 0
+- **Inventory**: 2026-12-13 (knowledge@a1bb270) — narrowed (all 4 entries are dated 2026-12-13, so all were judged). Graduated 2 (entries kept for the project-specific history) / candidates 0 / deferred 0
 
 ## Entry Format
 
@@ -40,7 +40,7 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 - **Situation**: The general four-parameter stationary distribution $\pi$ and dispatch probability $p_D$ had been derived symbolically (SymPy via an LLM session, 2025-11) and written into `occupancy.Rmd`.
 - **Problem**: The formulas for $\pi_2$, $\pi_3$, $Z$ and four coefficients of $N_D$ did not satisfy $\pi T = \pi$, and stayed in the paper for about a year. The components summed to 1 and the first two balance equations held, so the result looked plausible; $N_D$ was consistent with the wrong $\pi$, so the error propagated.
 - **Lesson**: Normalization is not a check. Before a closed form goes into the paper, substitute it back into the defining equation symbolically (residual must be 0) and compare it with the numerical eigenvector solution at several parameter points, including a non-symmetric one. Automate this in a verification chunk (`notes/NEXT_STEPS.md`, Part 0, Step 0.4).
-- **Promotion candidate**: Applies to any project that pastes symbolically derived formulas into a document or code; a substitution check plus a numeric spot check would have caught it at once.
+- **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 採用前の確認
 
 ### Weight multiple queues by vehicles dispatched, not by groups arriving (2026-12-13)
 
@@ -57,6 +57,6 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 ### Rewriting a whole file can silently change its line endings (2026-12-13)
 
 - **Situation**: One section of `occupancy.Rmd` was replaced with a short Python script that read the file in text mode and wrote it back.
-- **Problem**: The file uses CRLF line endings. Text mode read them as LF and wrote LF, so every line changed and the diff grew from about 145 lines to 1389. The rendered output was identical, so only `git diff --stat` showed it.
+- **Problem**: The file uses CRLF line endings. Text mode read them as LF and wrote LF, so every line changed: for the committed change, `git diff --stat` would have shown 728 insertions / 661 deletions instead of 108 / 41 (the `-w` figure). Nothing failed, and only `git diff --stat` showed it. Whether the rendered output differs was not compared.
 - **Lesson**: Read and write in binary mode (or with `newline=''`) when a script rewrites an existing file, and look at `git diff --stat` right after: a line count far above the intended change means something other than the content changed. `file <path>` shows the line terminators.
-- **Promotion candidate**: Applies to any repository with CRLF or mixed line endings that is edited by scripts; the failure is silent and inflates the diff.
+- **Promoted**: → knowledge/meta/GETTING_STARTED.md § git の差分・status が想定より膨らんだとき

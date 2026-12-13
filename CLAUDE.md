@@ -235,6 +235,7 @@ When working with mathematical content in this repository, maintain the followin
   - Use $\pi_j$ (regular) for scalar elements of vector $\pi$
 - **Rationale**: Bold face should serve a practical purpose (avoiding confusion), not be applied mechanically to all vectors
 - **Example**: In this repository, `\mathbf{1}` is used for the all-ones vector, but $\pi$ remains regular since there's no scalar $\pi$ to confuse it with
+- **Indicator function**: write `\mathbb{1}_{[\cdot]}` (as in the transition-matrix definition); `\mathbf{1}` is reserved for the all-ones vector. Before using a symbol that is new to a section, search `occupancy.Rmd` for how that symbol is already used
 
 **Vector Orientation Consistency**:
 - **Use row vector notation consistently** for probability distributions throughout the document
