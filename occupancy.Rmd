@@ -347,19 +347,17 @@ where
 $$
 \begin{align}
 \pi_1 &= \frac{p_1(-p_1 p_2 - p_2 p_3 - p_3 + 1)}{Z}\\
-\pi_2 &= \frac{-p_1^2 p_3 + p_1^2 + p_1 p_2^2 + p_1 p_2 - p_2 p_3 + p_2 p_4 + p_2}{Z}\\
-\pi_3 &= \frac{p_1^3 + p_1^2 p_3 + 2p_1 p_2 + p_1 + p_2 p_3 + p_4}{Z}\\
+\pi_2 &= \frac{-p_1^2 p_3 + p_1^2 + p_1 p_2^2 + p_2}{Z}\\
+\pi_3 &= \frac{p_1^3 + p_1^2 p_3 + 2p_1 p_2 + p_2 p_3 + p_3}{Z}\\
 \pi_4 &= \frac{-p_1 p_2 - p_2 p_3 - p_3 + 1}{Z}
 \end{align}
 $$
 
 and
 $$
-\begin{align}
-Z = &\, p_1^3 - p_1^2 p_2 + p_1^2 + p_1 p_2^2 - p_1 p_2 p_3 + 2p_1 p_2 - p_1 p_3 + 2p_1\\
-  &\, - p_2 p_3 + p_2 p_4 + p_2 - p_3 + p_4 + 1
-\end{align}
+Z = p_1^3 - p_1^2 p_2 + p_1^2 + p_1 p_2^2 - p_1 p_2 p_3 + p_1 p_2 - p_1 p_3 + p_1 + p_2 + 1
 $$
+is the normalizing constant, simplified using the constraint $p_1 + p_2 + p_3 + p_4 = 1$.
 
 While this solution is exact, the complexity of the expressions makes analytical interpretation difficult.
 To gain deeper insight into the relationship between arrival patterns and occupancy rates, we introduce a simplified single-parameter model later in this analysis.
@@ -389,8 +387,8 @@ $$
 \begin{align}
 a_3 &= p_2 + p_3 + p_4\\
 a_2 &= p_2 p_3 - p_2 p_4 + p_3 + p_4\\
-a_1 &= p_2^2 p_3 + p_2^2 p_4 + 2p_2^2 - p_2 p_3 p_4 + 3p_2 p_3 + 3p_2 p_4 - p_3 p_4 + p_3 + 2p_4\\
-a_0 &= p_2^2 p_3 + p_2 p_3 p_4 + p_2 p_4^2 + 2p_2 p_4 + p_3 p_4 - p_3 + p_4^2 + 1
+a_1 &= p_2^2 p_3 + p_2^2 p_4 + 2p_2^2 - p_2 p_3 p_4 + 2p_2 p_3 + 2p_2 p_4 - p_2 - p_3 p_4 + p_4\\
+a_0 &= p_2^2 p_3 + p_2 p_3^2 + p_2 p_3 p_4 + p_2 p_3 + p_2 p_4 + p_3^2 + p_3 p_4 - p_3 + 1
 \end{align}
 $$
 and
@@ -402,8 +400,8 @@ $$
 \begin{align}
 b_3 &= 1\\
 b_2 &= 1 - p_2\\
-b_1 &= p_2^2 - p_2 p_3 + 2p_2 - p_3 + 2\\
-b_0 &= -p_2 p_3 + p_2 p_4 + p_2 - p_3 + p_4 + 1
+b_1 &= p_2^2 - p_2 p_3 + p_2 - p_3 + 1\\
+b_0 &= p_2 + 1
 \end{align}
 $$
 
