@@ -9,3 +9,10 @@ output/
 # knitr cache
 *_cache/
 *_files/
+
+# Kaizen-CLI (links to machine-local absolute paths)
+knowledge
+.claude/settings.local.json
+.claude/skills/kaizen-*
+.claude/commands/kaizen-*
+.claude/agents/kaizen-*
