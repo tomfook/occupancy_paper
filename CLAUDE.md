@@ -37,7 +37,7 @@ occupancy_paper/
     - Simplest case: 2-seat configuration with analytical solutions and visualization
     - Practical case: 4-seat configuration (Harry Potter attraction)
   - Pre-grouping Case analysis (Case A, B, C):
-    - Case A: Separating size-2 groups (optimal for balanced distributions)
+    - Case A: Separating size-2 groups (optimal for every distribution over sizes 2-4 when single riders are excluded)
     - Case B: Separating size-3 groups
     - Case C: Separating size-4 groups
     - Comparison section with unified evaluation at $p_2=p_3=p_4=1/3$

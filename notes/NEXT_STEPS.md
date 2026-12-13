@@ -20,7 +20,7 @@
 
 | # | 場所 | 問題 | 対応先 |
 |---|------|------|--------|
-| 1 | occupancy.Rmd「Pre-grouping Case」「Comparison」 | 全体満席率を「グループ到着割合」で加重平均しているが、正しい重みは「車両数の割合」。数値が変わる（下表） | Part 0, Step 0.2 |
+| 1 | occupancy.Rmd「Pre-grouping Case」「Comparison」 | ✅ **修正済み（2026-12-13）**。全体満席率を「グループ到着割合」で加重平均していたが、正しい重みは「車両数の割合」。数値が変わった（下表） | Part 0, Step 0.2 |
 | 2 | occupancy.Rmd「Single-Parameter Model」「Single-Rider Queue Case」 | 値は正しいが状態の並びが $(4,1,2,3)$ で、宣言した $\Sigma=\{1,2,3,4\}$ の順ではない | Part 0, Step 0.3（旧Part 1.5） |
 | 3 | occupancy.Rmd「Single-Rider Queue Case」 | 補正 $\mathrm{E}[Ocp](1+p_s)$ は上限1を超えうる。空席がある車両にしか乗れない構造を反映していない | Part A |
 | 4 | R/sim_mnr.R `get_v` | 「現在の車両の乗車人数」を最大化しており、長期平均の最適化と一致するとは限らない（ディスパッチを起こしたグループが次の車両の初期状態になるため） | Part B |
@@ -29,14 +29,14 @@
 
 **事前グルーピングの正しい値**（$p_2=p_3=p_4=1/3$）:
 
-| 戦略 | occupancy.Rmdの記載 | 正しい値 |
+| 戦略 | 修正前の記載 | 正しい値（修正後の記載） |
 |------|---------------------|----------|
 | Single Queue | 0.818 | 0.818 (9/11) |
 | Case A | 0.917 | 0.900 (9/10) |
 | Case B | 0.850 | 0.844 (27/32) |
 | Case C | 0.833 | 0.844 (27/32) |
 
-Case Aが最良という結論は残るが、BとCは同率になる。
+Case Aが最良という結論は残る。BとCはこの分布（$p_3=p_4$）では同率になるが、一般には同率ではない（$p_4<p_3$ ならB、$p_4>p_3$ ならCが上）。
 
 ### 💡 今回得られた重要な恒等式
 
@@ -86,8 +86,8 @@ Part C: ロバスト性・実データ・関連研究
 
 ### Part 0: 土台固め（最優先）
 
-- **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える。一般4パラメータの「Expected Occupancy」節（現在 "(to be analyzed)"）をこれで埋める
-- **Step 0.2**: 事前グルーピング Case A/B/C の全体満席率の式と Comparison の数値を修正（結論の数値が変わるので最優先）。正しい式は Part 2 参照。CLAUDE.md の「Multiple Queue Models」の加重平均の記述も同じ誤りを含むので直す
+- **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える（✅ 導入は2026-12-13に完了。定常性 $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$ から導出）。残り: 一般4パラメータの「Expected Occupancy」節（現在 "(to be analyzed)"）をこれで埋める
+- **Step 0.2**: ✅ **完了（2026-12-13）**。事前グルーピング Case A/B/C の全体満席率を、合算したディスパッチ確率 $p_D=\sum_q w_q\,p_D^{(q)}$ から $\mathrm{E}[x]/(4\,p_D)$ で出す形に修正し、Comparison の数値を 0.900 / 0.844 / 0.844 に更新した。あわせて Comparison に「Case A は $(p_2,p_3,p_4)$ のどんな分布でも最適」という主張と、B・C の優劣条件を追加した（下の Part 2 の注記を参照）。CLAUDE.md の「Multiple Queue Models」も修正済み
 - **Step 0.3**: Single-Parameter Model 節・Single-Rider Queue Case 節の状態の並びを $\{1,2,3,4\}$ に直す（旧Part 1.5参照）
 - **Step 0.4**: 自動検証チャンクを occupancy.Rmd に追加。(a) 解析式 vs 固有ベクトルによる数値解、(b) モンテカルロ・シミュレーション、を数点で突き合わせ、不一致なら `stopifnot` で止める
 
@@ -728,6 +728,8 @@ $$
 # Part 2: General Distribution Analysis for Optimal Pre-grouping Strategy
 
 ## 分析の目的
+
+> **注記（2026-12-13）: この Part の問いは決着した。** 4席・シングル除外（$p_1=0$）では、Case A が任意の $(p_2,p_3,p_4)$ で最適である。サイズ3・4は必ず1台を単独で使い、サイズ2はサイズ2同士でしか相乗りできないので、どんな着席方針でも1組あたり $p_3+p_4+p_2/2$ 台が下限になり、Case A はこれを達成する。差は $p_D^{\mathrm{B}}-p_D^{\mathrm{A}}=\frac{p_2p_4}{2(2p_2+p_4)}$、$p_D^{\mathrm{C}}-p_D^{\mathrm{A}}=\frac{p_2p_3}{2(2p_2+p_3)}$、$p_D^{\mathrm{B}}-p_D^{\mathrm{C}}=\frac{p_2^2(p_4-p_3)}{(2p_2+p_3)(2p_2+p_4)}$（SymPyで確認済み、occupancy.Rmd の Comparison 節に記載済み）。したがって以下の「最適領域の導出」「三角図で領域を塗り分ける」計画は、領域が1つしかないので不要になった。三角図を描くなら、塗り分けではなく Single Queue に対する Case A の改善幅の等高線が意味を持つ。仕分けが自明でなくなるのは $p_1>0$ または一般 $n$ 席の場合で、それは Part A の対象。以下の本文は経緯として残す。
 
 一般的な到着分布 $(p_2, p_3, p_4)$（制約: $p_2+p_3+p_4=1$）の下で、Case A, B, Cのうちどれが最適かを決定する条件を導出する。
 

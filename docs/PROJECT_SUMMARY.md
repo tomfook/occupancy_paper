@@ -26,10 +26,10 @@ Establish a mathematical framework (Markov chains, MDP) to predict and maximize 
 
 Research repository (started 2018) for theme park operation planning. Guests arrive in friend groups of random size; groups are seated first-come-first-served, cannot be split across rows, and the next group's size is unknown. The question is how high the occupancy (guests carried / seats dispatched) can be, and which operational strategy achieves it.
 
-- **Main paper** (`occupancy.Rmd`, English): single-row case modelled as a Markov chain — transition matrix $T$ → stationary distribution $\pi$ → dispatch probability $p_D$ → expected occupancy $\mathrm{E}[Ocp]$. Covers the two-seat case in full, the four-seat case (general four-parameter model, single-parameter model), the single-rider queue, and pre-grouping strategies (Case A/B/C).
+- **Main paper** (`occupancy.Rmd`, English): single-row case modelled as a Markov chain — transition matrix $T$ → stationary distribution $\pi$ → dispatch probability $p_D$ → expected occupancy $\mathrm{E}[Ocp]$. Covers the two-seat case in full, the four-seat case (general four-parameter model, single-parameter model), the single-rider queue, and pre-grouping strategies (Case A/B/C). Pre-grouping result: with four seats and single riders excluded, separating size-2 groups (Case A) is optimal for every distribution over sizes 2-4, because sizes 3 and 4 always ride alone and a size-2 group can only share with another size-2 group; at $p_2=p_3=p_4=1/3$ it gives 0.900 against 0.818 for a single queue.
 - **Notes** (`notes/`, Japanese): research plan (`planning.Rmd`), general $n$-seat single row (`markov_nrow.Rmd`), 4-seat × 2-row configuration solved by dynamic programming (`mnr.Rmd` + `R/sim_mnr.R`), and the roadmap (`NEXT_STEPS.md`).
 
-**Current state (2026-12-13)**: the paper is incomplete — the general Expected Occupancy section and the Conclusion are empty, there is no related-work section, and several known errors are still to be fixed (pre-grouping overall occupancy weights, state ordering in the single-parameter and single-rider sections). The roadmap is Part 0 (fix foundations, add automatic verification) → Part 1 (numerical analysis of the general model) → Part 2/A (optimal pre-sorting, general $n$) → Part B (multi-row as an average-reward MDP) → Part C (robustness, real data, related work). See `notes/NEXT_STEPS.md`.
+**Current state (2026-12-13)**: the paper is incomplete — the general Expected Occupancy section and the Conclusion are empty, there is no related-work section, and one known error is still to be fixed (state ordering in the single-parameter and single-rider sections). The pre-grouping overall occupancy was corrected on 2026-12-13 (vehicle-weighted, via the summed dispatch probability). The roadmap is Part 0 (fix foundations, add automatic verification; in progress) → Part 1 (numerical analysis of the general model) → Part A (optimal pre-sorting with $p_1>0$ and general $n$; the former Part 2 question, which of Case A/B/C is optimal where, is settled) → Part B (multi-row as an average-reward MDP) → Part C (robustness, real data, related work). See `notes/NEXT_STEPS.md`.
 
 ## Tech Stack
 
@@ -44,7 +44,7 @@ Research repository (started 2018) for theme park operation planning. Guests arr
 - **Row-vector convention**: $\pi = \pi T$; $Z$ denotes the normalizing constant to avoid confusion with the dispatch probability $p_D$.
 - **Keep $p_1$ explicit in the general four-seat formulas** (polynomials in $p_1$) rather than eliminating it with the constraint: makes the simplification at $p_1 = 0$ (single-rider queue) visible.
 - **General-to-specific structure**: general model first (analytical where tractable, plus numerical analysis), then a simplified single-parameter model for insight, then operational variations.
-- **Occupancy via dispatch rate** (adopted 2026-12-13): $\mathrm{E}[Ocp] = \mathrm{E}[x] / (n\, p_D)$, so maximizing occupancy is equivalent to minimizing dispatches per arriving group. For multiple queues, add the queues' dispatch rates; do not average per-queue occupancies by group share.
+- **Occupancy via dispatch rate** (adopted 2026-12-13): $\mathrm{E}[Ocp] = \mathrm{E}[x] / (n\, p_D)$, so maximizing occupancy is equivalent to minimizing dispatches per arriving group. For multiple queues, add the queues' dispatch rates; do not average per-queue occupancies by group share. The identity is derived in the paper's Expected Seat Occupancy section from stationarity, $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$, and the pre-grouping section uses it.
 - **Reinforcement learning / meta-strategies deferred**: the state space is small, so re-estimating the group-size distribution and re-solving is enough to track changes in the environment.
 
 ## Notes
@@ -52,6 +52,8 @@ Research repository (started 2018) for theme park operation planning. Guests arr
 - Closed-form results have been wrong before (general $\pi$, pre-grouping weights). Check every analytical formula against the numerical eigenvector solution (and ideally a simulation) before accepting it; an automatic verification chunk in `occupancy.Rmd` is planned (Part 0, Step 0.4).
 - The single-row model is likely equivalent to Next-Fit online bin packing with discrete item sizes, and pre-sorting by size resembles Harmonic-type algorithms. This comes from memory and has not been confirmed by a literature search.
 - The two-row material is not reproducible as-is: `notes/mnr.Rmd` reads `mnr_sim20240417.obj`, which is not in the repository, and sourcing `R/sim_mnr.R` runs the full 0.01 grid.
+- `occupancy.Rmd` has CRLF line endings; keep them when rewriting the file (see `LEARNINGS.md`).
+- `DiagrammeR` is not installed on the current machine, so `occupancy.Rmd` cannot be rendered in full here; a copy with the two diagram chunks set to `eval=FALSE` renders.
 - Paper text is in English (formal academic style, see `CLAUDE.md`); working notes are in Japanese.
 
 ## Project Documentation
