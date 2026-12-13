@@ -131,8 +131,8 @@ Suppose a group of size $k$ arrives.
 If the number of empty seats is greater than or equal to $k$, the group is seated.
 If it is less than $k$, the crew dispatches the current vehicle and the group is seated in a new vehicle.
 
-- If $s_i + x_i \leq n$ then $s_{i+1}=s_i+x_i$ 
-- If $s_i + x_i > n$ then $s_{i+1}=x_i$
+- If $s_i + x_{i+1} \leq n$ then $s_{i+1}=s_i+x_{i+1}$ 
+- If $s_i + x_{i+1} > n$ then $s_{i+1}=x_{i+1}$
 
 This means the state probability can be described by the previous state and arrival distribution.
 Since the arrival distribution is independent of the current state, the transition probabilities are
@@ -230,7 +230,7 @@ Note that $\pi_0=0$ means that in the stationary state, the vehicle is never emp
 Once the stationary distribution $\pi$ is obtained, we can calculate the expected seat occupancy rate.
 
 When a vehicle is dispatched from state $s_i=j$, the number of occupied seats is $j$.
-The dispatch occurs when the next arriving group of size $x_i$ cannot fit in the remaining seats, i.e., when $j + x_i > n$.
+The dispatch occurs when the next arriving group of size $x_{i+1}$ cannot fit in the remaining seats, i.e., when $j + x_{i+1} > n$.
 
 The probability of dispatch from state $j$ is:
 $$
@@ -246,6 +246,28 @@ The expected occupancy rate is then:
 $$
 \mathrm{E}[Ocp] = \frac{1}{p_D} \sum_{j=0}^{n} \pi_j \cdot \frac{j}{n} \cdot p_D(j)
 $$
+
+This expression reduces to a simpler form.
+The state evolves as $s_{i+1} = s_i + x_{i+1}$ when the next group fits and as $s_{i+1} = x_{i+1}$ when it triggers a dispatch, i.e.,
+$$
+s_{i+1} = s_i + x_{i+1} - s_i \cdot \mathbb{1}_ {[s_i + x_{i+1} > n]}
+$$
+where $\mathbb{1}_ {[\cdot]}$ is the indicator function, as in the definition of the transition matrix.
+In the stationary state, $\mathrm{E}[s_{i+1}] = \mathrm{E}[s_i]$, and the group size $x_{i+1}$ is independent of the state $s_i$.
+Taking the expectation of both sides therefore gives:
+$$
+\mathrm{E}[x] = \sum_{j=0}^{n} \pi_j \cdot j \cdot p_D(j)
+$$
+where $\mathrm{E}[x] = \sum_{k=1}^{n} k p_k$ is the mean group size.
+That is, the number of guests arriving per group equals the number of guests leaving in dispatched vehicles per group.
+Substituting this into the expression for $\mathrm{E}[Ocp]$ above, we obtain:
+$$
+\mathrm{E}[Ocp] = \frac{\mathrm{E}[x]}{n \, p_D}
+$$
+
+This identity has a direct interpretation.
+The dispatch probability $p_D$ is the number of vehicles dispatched per arriving group, so $n \, p_D$ seats are dispatched per group, while $\mathrm{E}[x]$ guests arrive per group.
+Since $\mathrm{E}[x]$ and $n$ are fixed by the arrival distribution and the seat configuration, maximizing the expected occupancy is equivalent to minimizing the dispatch probability.
 
 **Example: Two-seat case (continued)**
 
@@ -269,6 +291,7 @@ $$
 \end{eqnarray}
 $$
 Simplifying by substituting $p_2=1-p_1$ and the expression for $p_D$ from above.
+The same result follows directly from the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ with $n=2$ and $\mathrm{E}[x] = p_1 + 2p_2 = 2 - p_1$.
 
 For example, when $p_1 = 0.5$ (equal probability for single guests and pairs), the expected occupancy is:
 $$
@@ -505,14 +528,32 @@ For a four-seat configuration, we can consider three different pre-grouping stra
 
 In this analysis, single riders (size 1) are handled separately through a dedicated single-rider queue, as described in the Single-Rider Queue Case above. Therefore, we focus on pre-grouping strategies for groups of sizes 2, 3, and 4, with the normalization $p_2 + p_3 + p_4 = 1$.
 
+Each strategy operates two queues: a separated queue that receives a single group size and a merged queue that receives the other two sizes.
+Each vehicle is loaded from one queue only, and each queue is seated by the single-row rule analyzed above.
+We therefore analyze each queue independently and then combine the results.
+Let $w_q$ denote the probability that an arriving group joins queue $q$, and let $p_D^{(q)}$ denote the dispatch probability of queue $q$, i.e., the number of vehicles dispatched per group in that queue.
+The number of vehicles dispatched per arriving group, counted over both queues, is:
+$$
+p_D = \sum_{q} w_q \, p_D^{(q)}
+$$
+By the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ derived in the Expected Seat Occupancy section, the overall expected occupancy is:
+$$
+\mathrm{E}[Ocp] = \frac{\mathrm{E}[x]}{4 \, p_D}
+$$
+where $\mathrm{E}[x] = 2p_2 + 3p_3 + 4p_4$ is the mean group size.
+
+Note that the overall expected occupancy is not the average of the per-queue occupancies weighted by $w_q$.
+The occupancy is the number of guests carried divided by the number of seats dispatched, so each queue contributes in proportion to the vehicles it dispatches, i.e., with weight $w_q \, p_D^{(q)} / p_D$, not in proportion to the groups it receives.
+
 #### Case A: Separating Size-2 Groups
 We keep groups of size 2 separate and merge groups of size 3 and 4 together.
 
 When all arriving groups consist of exactly 2 guests (i.e., $p_2=1$), each vehicle is filled with two groups of size 2, resulting in perfect occupancy of 1.0.
+The state alternates between 2 and 4, and a vehicle is dispatched for every second group, so the dispatch probability of the separated queue is $p_D^{(2)} = 1/2$.
 
 For the case where only groups of size 3 or 4 arrive, we denote their probabilities as $p_3=p$ and $p_4=1-p$.
 
-The state space is $\{3, 4\}$, representing the size of the waiting group. The transition matrix is:
+The state space is $\{3, 4\}$, representing the number of filled seats immediately after a group has been seated. The transition matrix is:
 $$
 T = \begin{pmatrix}p & 1-p \\ p & 1-p\end{pmatrix}
 $$
@@ -524,23 +565,28 @@ $$
 
 Dispatch probability:
 $$
-p_D=1
+p_D^{(3,4)}=1
 $$
+since no two groups of size 3 or 4 fit in the same vehicle.
 
 The expected occupancy for the merged queue (sizes 3 and 4 only) is:
 $$
 \mathrm{E}[Ocp_{3,4}]=\frac{4-p}{4}
 $$
 
-The overall expected occupancy, accounting for both queues, is:
+The overall dispatch probability, accounting for both queues, is:
 $$
-\mathrm{E}[Ocp] = p_2 \cdot 1 + (p_3 + p_4) \cdot \frac{4-p}{4} = p_2 + \frac{3}{4}p_3 + p_4
+p_D = p_2 \cdot \frac{1}{2} + (p_3 + p_4) \cdot 1 = 1 - \frac{p_2}{2}
 $$
-where $p = \frac{p_3}{p_3+p_4}$.
+and the overall expected occupancy is:
+$$
+\mathrm{E}[Ocp] = \frac{2p_2 + 3p_3 + 4p_4}{4 \, p_D} = \frac{2p_2 + 3p_3 + 4p_4}{2(2 - p_2)} = 1 - \frac{p_3}{2(2 - p_2)}
+$$
+Simplifying by using the normalization $p_2 + p_3 + p_4 = 1$. The last form shows that the only empty seats are those in the vehicles carrying a group of size 3.
 
-For example, if $p_2=p_3=p_4=1/3$, then $p=1/2$ and:
+For example, if $p_2=p_3=p_4=1/3$, then $p_D = 5/6$ and:
 $$
-\mathrm{E}[Ocp] = \frac{1}{3} + \frac{3}{4} \cdot \frac{1}{3} + \frac{1}{3} = \frac{11}{12} \approx 0.917
+\mathrm{E}[Ocp] = \frac{3}{4 \cdot \frac{5}{6}} = \frac{9}{10} = 0.900
 $$
 
 
@@ -548,6 +594,7 @@ $$
 We keep groups of size 3 separate and merge groups of size 2 and 4 together.
 
 When all arriving groups consist of exactly 3 guests (i.e., $p_3=1$), the expected occupancy is 0.75, since each vehicle always carries exactly 3 out of 4 seats filled.
+Every group requires its own vehicle, so the dispatch probability of the separated queue is $p_D^{(3)} = 1$.
 
 For the case where only groups of size 2 or 4 arrive, we denote their probabilities as $p_2=p$ and $p_4=1-p$.
 
@@ -563,7 +610,7 @@ $$
 
 Dispatch probability:
 $$
-p_D=\frac{-p^2+p+1}{p+1}
+p_D^{(2,4)}=\frac{-p^2+p+1}{p+1}
 $$
 
 The expected occupancy for the merged queue (sizes 2 and 4 only) is:
@@ -571,23 +618,27 @@ $$
 \mathrm{E}[Ocp_{2,4}]=\frac{-p^2+p+2}{2(-p^2+p+1)}
 $$
 
-The overall expected occupancy, accounting for both queues, is:
-$$
-\mathrm{E}[Ocp] = p_3 \cdot \frac{3}{4} + (p_2 + p_4) \cdot \mathrm{E}[Ocp_{2,4}]
-$$
-where $p=\frac{p_2}{p_2+p_4}$.
-
 In the case $p=1/2$ (merged queue only), the expected occupancy reaches its minimum value of 0.9.
 
-For example, if $p_2=p_3=p_4=1/3$, then $p=1/2$ and:
+The overall dispatch probability, accounting for both queues, is:
 $$
-\mathrm{E}[Ocp] = \frac{1}{3} \cdot \frac{3}{4} + \frac{2}{3} \cdot 0.9 = \frac{1}{4} + 0.6 = 0.85
+p_D = p_3 \cdot 1 + (p_2 + p_4) \cdot p_D^{(2,4)} = p_3 + \frac{p_2^2 + 3p_2 p_4 + p_4^2}{2p_2 + p_4}
+$$
+where $p=\frac{p_2}{p_2+p_4}$ is substituted into $p_D^{(2,4)}$, and the overall expected occupancy is:
+$$
+\mathrm{E}[Ocp] = \frac{2p_2 + 3p_3 + 4p_4}{4 \, p_D}
+$$
+
+For example, if $p_2=p_3=p_4=1/3$, then $p=1/2$, $p_D^{(2,4)} = 5/6$, and $p_D = \frac{1}{3} + \frac{2}{3} \cdot \frac{5}{6} = \frac{8}{9}$, so that:
+$$
+\mathrm{E}[Ocp] = \frac{3}{4 \cdot \frac{8}{9}} = \frac{27}{32} \approx 0.844
 $$
 
 #### Case C: Separating Size-4 Groups
 We keep groups of size 4 separate and merge groups of size 2 and 3 together.
 
 When all arriving groups consist of exactly 4 guests (i.e., $p_4=1$), each vehicle is filled perfectly, resulting in occupancy of 1.0.
+Every group requires its own vehicle, so the dispatch probability of the separated queue is $p_D^{(4)} = 1$.
 
 For the case where only groups of size 2 or 3 arrive, we denote their probabilities as $p_2=p$ and $p_3=1-p$.
 
@@ -607,7 +658,7 @@ $$
 
 Dispatch probability:
 $$
-p_D=\frac{1+p-p^2}{1+p}
+p_D^{(2,3)}=\frac{1+p-p^2}{1+p}
 $$
 
 The expected occupancy for the merged queue (sizes 2 and 3 only) is:
@@ -615,45 +666,61 @@ $$
 \mathrm{E}[Ocp_{2,3}]=\frac{3+2p-p^2}{4(1+p-p^2)}
 $$
 
-The overall expected occupancy, accounting for both queues, is:
-$$
-\mathrm{E}[Ocp] = p_4 \cdot 1 + (p_2+p_3) \cdot \mathrm{E}[Ocp_{2,3}]
-$$
-where $p = \frac{p_2}{p_2+p_3}$.
-
 In the case $p=1/2$ (merged queue only), the expected occupancy is 0.75.
 
-For example, if $p_2=p_3=p_4=1/3$, then $p=1/2$ and:
+The overall dispatch probability, accounting for both queues, is:
 $$
-\mathrm{E}[Ocp] = \frac{1}{3} \cdot 1 + \frac{2}{3} \cdot 0.75 = \frac{1}{3} + 0.5 = \frac{5}{6} \approx 0.833
+p_D = p_4 \cdot 1 + (p_2 + p_3) \cdot p_D^{(2,3)} = p_4 + \frac{p_2^2 + 3p_2 p_3 + p_3^2}{2p_2 + p_3}
+$$
+where $p = \frac{p_2}{p_2+p_3}$ is substituted into $p_D^{(2,3)}$, and the overall expected occupancy is:
+$$
+\mathrm{E}[Ocp] = \frac{2p_2 + 3p_3 + 4p_4}{4 \, p_D}
+$$
+
+For example, if $p_2=p_3=p_4=1/3$, then $p=1/2$, $p_D^{(2,3)} = 5/6$, and $p_D = \frac{1}{3} + \frac{2}{3} \cdot \frac{5}{6} = \frac{8}{9}$, so that:
+$$
+\mathrm{E}[Ocp] = \frac{3}{4 \cdot \frac{8}{9}} = \frac{27}{32} \approx 0.844
 $$
 
 #### Comparison of Pre-grouping Strategies
 We compare the expected occupancy rates across different queueing strategies for the four-seat configuration with $p_2=p_3=p_4=1/3$.
+The Single Queue Case corresponds to $p=0$ in the Single-Parameter Model.
+Since $\mathrm{E}[x] = 3$ for every strategy, the expected occupancy $\mathrm{E}[Ocp] = \mathrm{E}[x]/(4 \, p_D)$ differs only through the overall dispatch probability $p_D$.
 
-**Single Queue Case** ($p=0$ in the parameterization):
-$$
-\mathrm{E}[Ocp] = \frac{9}{11} \approx 0.818
-$$
+| Strategy | $p_D$ | $\mathrm{E}[Ocp]$ |
+|:---|:---:|:---:|
+| Single Queue Case | $\frac{11}{12} \approx 0.917$ | $\frac{9}{11} \approx 0.818$ |
+| Case A (Separating Size-2) | $\frac{5}{6} \approx 0.833$ | $\frac{9}{10} = 0.900$ |
+| Case B (Separating Size-3) | $\frac{8}{9} \approx 0.889$ | $\frac{27}{32} \approx 0.844$ |
+| Case C (Separating Size-4) | $\frac{8}{9} \approx 0.889$ | $\frac{27}{32} \approx 0.844$ |
 
-**Case A** (Separating Size-2):
-$$
-\mathrm{E}[Ocp] = \frac{11}{12} \approx 0.917
-$$
+**Analysis**: Among the three pre-grouping strategies, Case A achieves the highest expected occupancy (0.900), an improvement of approximately 0.08 (exactly 10% in relative terms) over the Single Queue Case (0.818). Case B and Case C also outperform the Single Queue Case, and they tie at 0.844.
 
-**Case B** (Separating Size-3):
+The advantage of Case A is not specific to the reference distribution.
+Let $p_D^{\mathrm{A}}$, $p_D^{\mathrm{B}}$, and $p_D^{\mathrm{C}}$ denote the overall dispatch probabilities of the three cases.
+From the expressions derived above:
 $$
-\mathrm{E}[Ocp] = 0.85
+p_D^{\mathrm{B}} - p_D^{\mathrm{A}} = \frac{p_2 p_4}{2(2p_2 + p_4)} \geq 0, \qquad
+p_D^{\mathrm{C}} - p_D^{\mathrm{A}} = \frac{p_2 p_3}{2(2p_2 + p_3)} \geq 0
 $$
+Hence Case A dispatches the fewest vehicles per group, and attains the highest expected occupancy, for every distribution $(p_2, p_3, p_4)$.
 
-**Case C** (Separating Size-4):
-$$
-\mathrm{E}[Ocp] = \frac{5}{6} \approx 0.833
-$$
+In fact, Case A is optimal among all seating policies that keep each group together, not only among the three cases.
+With single riders excluded, a group of size 3 or 4 cannot share a four-seat vehicle with any other group, because the smallest other group has size 2.
+A group of size 2 can share a vehicle only with another group of size 2.
+Any policy therefore dispatches at least $p_3 + p_4 + p_2/2$ vehicles per group, and Case A attains this lower bound, since $p_D^{\mathrm{A}} = 1 - p_2/2 = p_2/2 + p_3 + p_4$.
+This argument relies on the four-seat configuration and on the exclusion of single riders: once groups of size 1 are present, a group of size 3 can share a vehicle with a single rider, and the bound no longer holds.
 
-**Analysis**: Among the three pre-grouping strategies, Case A achieves the highest expected occupancy (0.917), representing a substantial improvement of approximately 0.10 (or 12% relative improvement) over the Single Queue Case (0.818). Case B and Case C also outperform the Single Queue Case.
+The comparison between Case B and Case C follows from the same observation.
+Groups of size 3 and 4 play the same role with respect to dispatch, as each of them occupies a vehicle alone, which is why the merged queues of the two cases have the same dispatch probability as a function of $p$.
+The two cases differ only in which of these sizes is mixed with the groups of size 2:
+$$
+p_D^{\mathrm{B}} - p_D^{\mathrm{C}} = \frac{p_2^2 (p_4 - p_3)}{(2p_2 + p_3)(2p_2 + p_4)}
+$$
+Two groups of size 2 share a vehicle only when they are consecutive in the merged queue, so it is better to mix them with the less frequent of the two larger sizes.
+For $p_2 > 0$, Case B outperforms Case C when $p_4 < p_3$, Case C outperforms Case B when $p_4 > p_3$, and the two cases tie when $p_3 = p_4$, as in the reference distribution.
 
-These results demonstrate that the choice of pre-grouping strategy significantly impacts seat occupancy. For attractions with similar group size distributions, implementing a pre-grouping system that separates size-2 groups can provide substantial operational benefits. The framework established here allows operators to evaluate the optimal pre-grouping strategy for any given group size distribution.
+These results demonstrate that the choice of pre-grouping strategy significantly impacts seat occupancy. For a four-seat attraction with a single-rider queue, a pre-grouping system that separates size-2 groups provides the largest benefit whatever the group size distribution. The framework established here allows operators to quantify this benefit for any given group size distribution.
 
 Note: These occupancy rates exclude single riders, who are handled through a separate queue. In practice, single riders can fill remaining empty seats, providing an additional improvement factor as shown in the Single-Rider Queue Case.
 
