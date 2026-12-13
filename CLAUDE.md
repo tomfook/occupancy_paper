@@ -21,6 +21,11 @@ occupancy_paper/
 │   ├── planning.Rmd       # Research planning document
 │   ├── mnr.Rmd            # 4-seat 2-row configuration analysis
 │   └── markov_nrow.Rmd    # General n-row Markov chain framework
+├── docs/
+│   ├── PROJECT_SUMMARY.md # Project overview, design decisions (synced to the kaizen registry)
+│   ├── LEARNINGS.md       # Project-specific lessons
+│   └── NEXT_STEPS.md      # Short open/deferred items (research roadmap: notes/NEXT_STEPS.md)
+├── knowledge              # Symlink to the shared kaizen knowledge base (gitignored)
 ├── output/                # Rendered HTML (gitignored, regenerable)
 └── .gitignore
 ```
@@ -342,9 +347,10 @@ When comparing multiple operational strategies (e.g., different queue configurat
 ### Multiple Queue Models
 When analyzing systems with separate queues (e.g., size-2 queue + size-3,4 queue):
 - **Analyze each queue independently** first
-- **Calculate partial occupancy** for each queue: $\mathrm{E}[Ocp_{subset}]$
-- **Compute overall occupancy** as weighted average:
-  $$\mathrm{E}[Ocp_{total}] = \sum_{\text{queues}} (\text{queue probability}) \cdot \mathrm{E}[Ocp_{\text{queue}}]$$
+- **Calculate the dispatch probability** $p_D^{(q)}$ and partial occupancy $\mathrm{E}[Ocp_{subset}]$ for each queue $q$
+- **Compute overall occupancy from the summed dispatch rates**, where $w_q$ is the share of arriving groups that enter queue $q$ and $\mathrm{E}[x]$ is the mean group size over all queues:
+  $$\mathrm{E}[Ocp_{total}] = \frac{\mathrm{E}[x]}{n \sum_{q} w_q \, p_D^{(q)}}$$
+- **Do not average per-queue occupancies by group share**: occupancy is guests carried divided by seats dispatched, so queues must be weighted by vehicles dispatched, not by groups arriving
 - **Clearly distinguish** between partial and overall metrics in notation
 
 ### Explicit Exclusions
@@ -406,3 +412,17 @@ When writing or revising English text in research documents, maintain the follow
 ## Research Context
 
 This work was developed for theme park operation planning to optimize attraction throughput. The framework is general enough to apply to any ride attraction with rectangular seat configurations.
+
+## Reference Documentation
+
+### Project Information
+- **[docs/PROJECT_SUMMARY.md](./docs/PROJECT_SUMMARY.md)** — Project overview, purpose, and tech stack
+- **[docs/LEARNINGS.md](./docs/LEARNINGS.md)** — Project-specific lessons (failures, constraints, pitfalls)
+
+### Knowledge Base
+- **[knowledge/meta/INDEX.md](./knowledge/meta/INDEX.md)** — Find documents by what you want to do
+
+### Kaizen-CLI Workflow
+- `/kaizen-suggest-next` — Get suggestions for next steps
+- `/kaizen-reflect-learning` — Record learnings to knowledge files
+- `/kaizen-update-docs` — Update project documents (including PROJECT_SUMMARY sync)
