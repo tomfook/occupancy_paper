@@ -62,6 +62,16 @@ Or using command line with knitr:
 Rscript -e "rmarkdown::render('occupancy.Rmd', output_dir='output')"
 ```
 
+### Verification Chunk
+
+`occupancy.Rmd` starts with a hidden chunk named `verification`. It transcribes the closed-form expressions of the text into R and compares them with (a) the stationary distribution solved numerically from the definition of $T_{jk}$ and (b) a simulation of the seating process. A mismatch stops the rendering and names the expression; a successful run prints `Verification passed: N checks` to the console.
+
+- The chunk checks its R transcription, not the LaTeX. **When an equation in the text is changed or a closed form is added, change or add its transcription in the chunk in the same edit**
+- To run only this chunk (no figures, no `DiagrammeR` needed):
+  ```bash
+  Rscript -e 'library(knitr); opts_hooks$set(eval = function(o) { o$eval <- o$label == "verification"; o }); invisible(knit("occupancy.Rmd", output = tempfile(fileext = ".md"), quiet = TRUE))'
+  ```
+
 ### Key R Dependencies
 
 The documents use:

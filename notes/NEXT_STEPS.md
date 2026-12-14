@@ -89,7 +89,11 @@ Part C: ロバスト性・実データ・関連研究
 - **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える（✅ 導入は2026-12-13に完了。定常性 $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$ から導出）。残り: 一般4パラメータの「Expected Occupancy」節（現在 "(to be analyzed)"）をこれで埋める
 - **Step 0.2**: ✅ **完了（2026-12-13）**。事前グルーピング Case A/B/C の全体満席率を、合算したディスパッチ確率 $p_D=\sum_q w_q\,p_D^{(q)}$ から $\mathrm{E}[x]/(4\,p_D)$ で出す形に修正し、Comparison の数値を 0.900 / 0.844 / 0.844 に更新した。あわせて Comparison に「Case A は $(p_2,p_3,p_4)$ のどんな分布でも最適」という主張と、B・C の優劣条件を追加した（下の Part 2 の注記を参照）。CLAUDE.md の「Multiple Queue Models」も修正済み
 - **Step 0.3**: Single-Parameter Model 節・Single-Rider Queue Case 節の状態の並びを $\{1,2,3,4\}$ に直す（旧Part 1.5参照）
-- **Step 0.4**: 自動検証チャンクを occupancy.Rmd に追加。(a) 解析式 vs 固有ベクトルによる数値解、(b) モンテカルロ・シミュレーション、を数点で突き合わせ、不一致なら `stopifnot` で止める
+- **Step 0.4**: ✅ **追加済み（2026-12-14）**。occupancy.Rmd の冒頭（`setup` の直後）に、出力を出さない `verification` チャンクを置いた。本文の閉形式を R に書き写し、(a) $T_{jk}$ の定義から組んだ行列の定常分布（連立一次方程式の数値解）、(b) 着席過程そのもののシミュレーション（種は固定、40 万グループ）と突き合わせ、不一致なら式の名前と値を出してレンダリングを止める
+  - 対象: 二席の $T$・$\pi$・状態別の $p_D(j)$・$p_D$・$\mathrm{E}[Ocp]$、四席一般解の $T$・$\pi$・$Z$・$p_D=N_D/Z$、恒等式、Single-Parameter Model の $p_D$ と $\mathrm{E}[Ocp]$、Case A/B/C の各キューと合算の $p_D$・$\mathrm{E}[Ocp]$、Comparison の差の式と参照分布の値
+  - 未対象: Single-Parameter Model と Single-Rider Queue Case の $\pi$（並びが $(4,1,2,3)$ のため。Step 0.3 で直すときに足す）、$T_D$ と重みベクトル、単独ライダーの補正
+  - チャンクを入れる過程で見つかった本文の誤り: 二席の例の $p_D(0)=p_1+p_2=1$。一般式 $p_D(j)=\sum_{k=n-j+1}^{n}p_k$ では空和で 0 であり、空の車両にはどのグループも乗れるので 0 が正しい（$\pi_0=0$ なので $p_D$ と $\mathrm{E}[Ocp]$ の値は変わらない）。本文と照合を同じ編集で修正済み（2026-12-14）
+  - チャンクが確かめるのは R への書き写しで、LaTeX そのものではない。本文の式を変えるときは、チャンクの式も同じ編集で変える（CLAUDE.md の「Verification Chunk」）
 
 ### Part A: 1列・一般n席の「最適な仕分け」問題
 

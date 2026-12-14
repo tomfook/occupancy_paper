@@ -12,6 +12,257 @@ output: html_document
 knitr::opts_chunk$set(echo = FALSE)
 ```
 
+```{r verification, include=FALSE}
+# Automatic verification of the closed-form expressions in this document.
+# Every expression marked "text:" is transcribed from the text as typed and compared with
+#   (a) the stationary distribution solved numerically from the definition of T_jk, and
+#   (b) a simulation of the seating process itself, which does not use T.
+# A mismatch stops the rendering and names the expression.
+# When an equation in the text changes, change its transcription here as well;
+# when a closed form is added to the text, add it here.
+# Not covered yet: the stationary vectors of the Single-Parameter Model and of the
+# Single-Rider Queue Case, which are listed in a different state order; the matrix T_D
+# and the weight vector of the Single-Parameter Model; the single-rider adjustment.
+local({
+  tol_exact <- 1e-10  # closed form against the numerical solution
+  tol_print <- 5e-4   # values printed in the text with three or four decimals
+  n_sim     <- 4e5    # arriving groups per simulation
+  tol_sim   <- 5e-3   # more than five standard errors of a simulated dispatch probability
+  n_checks  <- 0
+
+  check <- function(label, actual, expected, tol = tol_exact) {
+    ok <- length(actual) == length(expected) &&
+      all(is.finite(actual)) && all(abs(actual - expected) <= tol)
+    if (!ok) {
+      stop("Verification failed: ", label,
+           "\n  checked value: ", paste(signif(actual, 8), collapse = ", "),
+           "\n  reference    : ", paste(signif(expected, 8), collapse = ", "),
+           call. = FALSE)
+    }
+    n_checks <<- n_checks + 1
+  }
+
+  # Numerical reference (a): single-row chain for p[k] = P[x = k], k = 1, ..., n,
+  # built from the definition of T_jk on the full state space 0, ..., n.
+  single_row <- function(p) {
+    n <- length(p)
+    trans <- matrix(0, n + 1, n + 1, dimnames = list(0:n, 0:n))
+    for (j in 0:n) for (x in 1:n) {
+      k <- if (j + x <= n) j + x else x
+      trans[j + 1, k + 1] <- trans[j + 1, k + 1] + p[x]
+    }
+    # Solve pi = pi T with one balance equation replaced by the normalization.
+    lhs <- t(trans) - diag(n + 1)
+    lhs[n + 1, ] <- 1
+    stat <- solve(lhs, c(rep(0, n), 1))
+    names(stat) <- 0:n
+    p_D_j <- sapply(0:n, function(j) sum(p[1:n > n - j]))
+    p_D <- sum(stat * p_D_j)
+    E_x <- sum(1:n * p)
+    E_Ocp <- sum(stat * (0:n) / n * p_D_j) / p_D
+    # Identity of the Expected Seat Occupancy section.
+    check("identity E[x] = sum_j pi_j j p_D(j)", sum(stat * (0:n) * p_D_j), E_x)
+    check("identity E[Ocp] = E[x] / (n p_D)", E_x / (n * p_D), E_Ocp)
+    list(trans = trans, stat = stat, p_D_j = p_D_j, p_D = p_D, E_x = E_x, E_Ocp = E_Ocp)
+  }
+
+  # Numerical reference (b): seat the groups in arrival order and count vehicles.
+  count_vehicles <- function(sizes, n) {
+    vehicles <- 0
+    filled <- 0
+    for (x in sizes) {
+      if (filled + x > n) {
+        vehicles <- vehicles + 1
+        filled <- x
+      } else {
+        filled <- filled + x
+      }
+    }
+    vehicles + (filled > 0)
+  }
+  # Each element of `queues` is the set of group sizes that one queue receives.
+  simulate <- function(p, queues = list(seq_along(p))) {
+    n <- length(p)
+    sizes <- sample.int(n, n_sim, replace = TRUE, prob = p)
+    vehicles <- sum(sapply(queues, function(q) count_vehicles(sizes[sizes %in% q], n)))
+    c(p_D = vehicles / n_sim, E_Ocp = sum(sizes) / (n * vehicles))
+  }
+  set.seed(1)
+
+  ## Two-seat case -------------------------------------------------------------
+  for (p1 in c(0.5, 0.3, 0.85)) {
+    p2 <- 1 - p1
+    ref <- single_row(c(p1, p2))
+    # text: T, pi, p_D and E[Ocp] of the two-seat example
+    check("two-seat T", matrix(c(0, p1, p2,  0, 0, 1,  0, p1, p2), 3, byrow = TRUE), ref$trans)
+    check("two-seat pi", c(0, p1 / (1 + p1), 1 / (1 + p1)), ref$stat)
+    check("two-seat p_D(j)", c(0, p2, 1), ref$p_D_j)
+    check("two-seat p_D, sum over states",
+          0 * 0 + p1 / (1 + p1) * p2 + 1 / (1 + p1) * 1, (1 + p1 * p2) / (1 + p1))
+    check("two-seat p_D", (1 + p1 * p2) / (1 + p1), ref$p_D)
+    check("two-seat E[Ocp]", (p1 - p1^2 + 2) / (2 * (1 + p1 - p1^2)), ref$E_Ocp)
+    check("two-seat simulation", simulate(c(p1, p2)), c(ref$p_D, ref$E_Ocp), tol_sim)
+  }
+  two_seat <- function(p1) (p1 - p1^2 + 2) / (2 * (1 + p1 - p1^2))
+  check("two-seat E[Ocp] at p_1 = 0.5", two_seat(0.5), 0.9)
+  check("two-seat minimum of E[Ocp]", min(two_seat(seq(0, 1, by = 0.01))), 0.9)
+
+  ## Four-seat case: general four-parameter model -------------------------------
+  four_seat <- function(p) {
+    p1 <- p[1]; p2 <- p[2]; p3 <- p[3]; p4 <- p[4]
+    ref <- single_row(p)
+    check("four-seat pi_0 = 0", ref$stat[["0"]], 0)
+    # text: transition matrix on the state space {1, 2, 3, 4}
+    trans <- matrix(c(0,  p1, p2,      p3 + p4,
+                      0,  0,  p1 + p3, p2 + p4,
+                      0,  p2, p3,      p1 + p4,
+                      p1, p2, p3,      p4), 4, byrow = TRUE)
+    check("four-seat T", trans, ref$trans[-1, -1])
+    check("four-seat T row sums", rowSums(trans), rep(1, 4))
+    # text: stationary distribution and normalizing constant
+    Z <- p1^3 - p1^2 * p2 + p1^2 + p1 * p2^2 - p1 * p2 * p3 + p1 * p2 - p1 * p3 + p1 + p2 + 1
+    numer <- c(p1 * (-p1 * p2 - p2 * p3 - p3 + 1),
+               -p1^2 * p3 + p1^2 + p1 * p2^2 + p2,
+               p1^3 + p1^2 * p3 + 2 * p1 * p2 + p2 * p3 + p3,
+               -p1 * p2 - p2 * p3 - p3 + 1)
+    check("four-seat Z = sum of numerators", sum(numer), Z)
+    check("four-seat pi", numer / Z, ref$stat[-1])
+    # text: dispatch probability from each state
+    check("four-seat p_D(j)", c(p4, p3 + p4, p2 + p3 + p4, 1), ref$p_D_j[-1])
+    # text: p_D = N_D / Z as polynomials in p_1
+    a <- c(p2^2 * p3 + p2 * p3^2 + p2 * p3 * p4 + p2 * p3 + p2 * p4 + p3^2 + p3 * p4 - p3 + 1,
+           p2^2 * p3 + p2^2 * p4 + 2 * p2^2 - p2 * p3 * p4 + 2 * p2 * p3 + 2 * p2 * p4 -
+             p2 - p3 * p4 + p4,
+           p2 * p3 - p2 * p4 + p3 + p4,
+           p2 + p3 + p4)
+    b <- c(p2 + 1,
+           p2^2 - p2 * p3 + p2 - p3 + 1,
+           1 - p2,
+           1)
+    check("four-seat Z as a polynomial in p_1", sum(b * p1^(0:3)), Z)
+    check("four-seat p_D = N_D / Z", sum(a * p1^(0:3)) / sum(b * p1^(0:3)), ref$p_D)
+    ref
+  }
+  for (p in list(c(0.37, 0.11, 0.30, 0.22), c(0.60, 0.20, 0.05, 0.15),
+                 c(0.10, 0.15, 0.45, 0.30), c(1, 1, 1, 1) / 4, c(0, 1, 1, 1) / 3)) {
+    ref <- four_seat(p)
+    check("four-seat simulation", simulate(p), c(ref$p_D, ref$E_Ocp), tol_sim)
+  }
+
+  ## Four-seat case: Single-Parameter Model -------------------------------------
+  # text: p_D and both forms of E[Ocp] for p_1 = p, p_2 = p_3 = p_4 = (1 - p) / 3
+  one_par_p_D <- function(p) {
+    (-28 * p^4 + 24 * p^3 + 6 * p^2 - 8 * p + 33) / (18 * (p + 1) * (2 * p^2 - p + 2))
+  }
+  one_par_E <- function(p) {
+    9 * (p + 1) * (3 - 2 * p) * (2 * p^2 - p + 2) /
+      (2 * (-28 * p^4 + 24 * p^3 + 6 * p^2 - 8 * p + 33))
+  }
+  for (p in c(0, 1 / 20, 0.3, 0.7, 1)) {
+    ref <- single_row(c(p, rep((1 - p) / 3, 3)))
+    check("single-parameter p_D", one_par_p_D(p), ref$p_D)
+    check("single-parameter E[Ocp]", one_par_E(p), ref$E_Ocp)
+    check("single-parameter E[Ocp], first form", (3 - 2 * p) / 4 / one_par_p_D(p), ref$E_Ocp)
+  }
+  # text: values printed for p = 1/20 and for the main queue of the Single-Rider Queue Case
+  check("p_D at p = 1/20", one_par_p_D(1 / 20), 0.8827, tol_print)
+  check("E[Ocp] at p = 1/20", one_par_E(1 / 20), 0.8213, tol_print)
+  check("p_D at p = 0", one_par_p_D(0), 0.9167, tol_print)
+  check("E[Ocp] at p = 0", one_par_E(0), 0.818, tol_print)
+
+  ## Pre-grouping Case ------------------------------------------------------------
+  # Per-queue reference: sizes `q` with their conditional probabilities.
+  queue <- function(p, q) {
+    cond <- replace(numeric(4), q, p[q] / sum(p[q]))
+    c(single_row(cond), w = sum(p[q]))
+  }
+  pre_grouping <- function(p2, p3, p4) {
+    p <- c(0, p2, p3, p4)
+    E_x <- 2 * p2 + 3 * p3 + 4 * p4
+    overall <- function(label, text_p_D, sep, mer) {
+      num_p_D <- sep$w * sep$p_D + mer$w * mer$p_D
+      check(paste(label, "overall p_D"), text_p_D, num_p_D)
+      # The overall occupancy weights each queue by the vehicles it dispatches.
+      check(paste(label, "E[Ocp] = E[x] / (4 p_D)"), E_x / (4 * text_p_D),
+            (sep$w * sep$p_D * sep$E_Ocp + mer$w * mer$p_D * mer$E_Ocp) / num_p_D)
+    }
+
+    # text: Case A, separated size 2, merged sizes 3 and 4 with p_3 = q
+    sep <- queue(p, 2); mer <- queue(p, c(3, 4)); q <- p3 / (p3 + p4)
+    check("Case A p_D^(2)", 1 / 2, sep$p_D)
+    check("Case A occupancy of the separated queue", 1, sep$E_Ocp)
+    check("Case A T", matrix(c(q, 1 - q,  q, 1 - q), 2, byrow = TRUE),
+          mer$trans[c("3", "4"), c("3", "4")])
+    check("Case A pi", c(q, 1 - q), mer$stat[c("3", "4")])
+    check("Case A p_D^(3,4)", 1, mer$p_D)
+    check("Case A E[Ocp_{3,4}]", (4 - q) / 4, mer$E_Ocp)
+    p_D_A <- 1 - p2 / 2
+    check("Case A p_D, first form", p2 * (1 / 2) + (p3 + p4) * 1, p_D_A)
+    overall("Case A", p_D_A, sep, mer)
+    check("Case A E[Ocp], second form", E_x / (2 * (2 - p2)), E_x / (4 * p_D_A))
+    check("Case A E[Ocp], third form", 1 - p3 / (2 * (2 - p2)), E_x / (4 * p_D_A))
+    check("Case A lower bound", p3 + p4 + p2 / 2, p_D_A)
+
+    # text: Case B, separated size 3, merged sizes 2 and 4 with p_2 = q
+    sep <- queue(p, 3); mer <- queue(p, c(2, 4)); q <- p2 / (p2 + p4)
+    check("Case B p_D^(3)", 1, sep$p_D)
+    check("Case B occupancy of the separated queue", 0.75, sep$E_Ocp)
+    check("Case B T", matrix(c(0, 1,  q, 1 - q), 2, byrow = TRUE),
+          mer$trans[c("2", "4"), c("2", "4")])
+    check("Case B pi", c(q, 1) / (1 + q), mer$stat[c("2", "4")])
+    p_D_24 <- (-q^2 + q + 1) / (q + 1)
+    check("Case B p_D^(2,4)", p_D_24, mer$p_D)
+    check("Case B E[Ocp_{2,4}]", (-q^2 + q + 2) / (2 * (-q^2 + q + 1)), mer$E_Ocp)
+    p_D_B <- p3 + (p2^2 + 3 * p2 * p4 + p4^2) / (2 * p2 + p4)
+    check("Case B p_D, first form", p3 * 1 + (p2 + p4) * p_D_24, p_D_B)
+    overall("Case B", p_D_B, sep, mer)
+
+    # text: Case C, separated size 4, merged sizes 2 and 3 with p_2 = q
+    sep <- queue(p, 4); mer <- queue(p, c(2, 3)); q <- p2 / (p2 + p3)
+    check("Case C p_D^(4)", 1, sep$p_D)
+    check("Case C occupancy of the separated queue", 1, sep$E_Ocp)
+    check("Case C T", matrix(c(0, 1 - q, q,  q, 1 - q, 0,  q, 1 - q, 0), 3, byrow = TRUE),
+          mer$trans[c("2", "3", "4"), c("2", "3", "4")])
+    check("Case C pi", c(q / (1 + q), 1 - q, q^2 / (1 + q)), mer$stat[c("2", "3", "4")])
+    p_D_23 <- (1 + q - q^2) / (1 + q)
+    check("Case C p_D^(2,3)", p_D_23, mer$p_D)
+    check("Case C E[Ocp_{2,3}]", (3 + 2 * q - q^2) / (4 * (1 + q - q^2)), mer$E_Ocp)
+    p_D_C <- p4 + (p2^2 + 3 * p2 * p3 + p3^2) / (2 * p2 + p3)
+    check("Case C p_D, first form", p4 * 1 + (p2 + p3) * p_D_23, p_D_C)
+    overall("Case C", p_D_C, sep, mer)
+
+    # text: differences in the Comparison section
+    check("p_D^B - p_D^A", p2 * p4 / (2 * (2 * p2 + p4)), p_D_B - p_D_A)
+    check("p_D^C - p_D^A", p2 * p3 / (2 * (2 * p2 + p3)), p_D_C - p_D_A)
+    check("p_D^B - p_D^C", p2^2 * (p4 - p3) / ((2 * p2 + p3) * (2 * p2 + p4)), p_D_B - p_D_C)
+
+    # Simulation of each strategy on its own queues.
+    check("Case A simulation", simulate(p, list(2, c(3, 4))), c(p_D_A, E_x / (4 * p_D_A)), tol_sim)
+    check("Case B simulation", simulate(p, list(3, c(2, 4))), c(p_D_B, E_x / (4 * p_D_B)), tol_sim)
+    check("Case C simulation", simulate(p, list(4, c(2, 3))), c(p_D_C, E_x / (4 * p_D_C)), tol_sim)
+
+    single <- single_row(p)
+    c(single = single$p_D, A = p_D_A, B = p_D_B, C = p_D_C, E_x = E_x)
+  }
+  pre_grouping(0.60, 0.25, 0.15)
+  pre_grouping(0.20, 0.50, 0.30)
+  pre_grouping(0.25, 0.15, 0.60)
+  # text: values of the reference distribution p_2 = p_3 = p_4 = 1/3
+  ref <- pre_grouping(1 / 3, 1 / 3, 1 / 3)
+  check("reference p_D", ref[c("single", "A", "B", "C")], c(11 / 12, 5 / 6, 8 / 9, 8 / 9))
+  check("reference E[Ocp]", ref[["E_x"]] / (4 * ref[c("single", "A", "B", "C")]),
+        c(9 / 11, 9 / 10, 27 / 32, 27 / 32))
+  check("relative gain of Case A over the single queue", (9 / 10) / (9 / 11), 1.1)
+  # text: merged-queue occupancies quoted at p = 1/2
+  E_24 <- function(q) (-q^2 + q + 2) / (2 * (-q^2 + q + 1))
+  check("minimum of E[Ocp_{2,4}]", c(E_24(0.5), min(E_24(seq(0, 1, by = 0.01)))), c(0.9, 0.9))
+  check("E[Ocp_{2,3}] at p = 1/2", (3 + 2 * 0.5 - 0.5^2) / (4 * (1 + 0.5 - 0.5^2)), 0.75)
+
+  # Written to the console, since the chunk itself produces no output.
+  cat("Verification passed:", n_checks, "checks\n", file = stderr())
+})
+```
+
 ## Introduction
 One of the most important issues in theme park operation is increasing guest counts at attractions.
 Since guest counts can be decomposed into dispatch count and seat occupancy, we focus on these two factors separately.
@@ -273,13 +524,13 @@ Since $\mathrm{E}[x]$ and $n$ are fixed by the arrival distribution and the seat
 
 Using the stationary distribution derived in the previous section, we calculate the dispatch probabilities from each state:
 
-- From state 0: $p_D(0) = p_1 + p_2 = 1$ (always dispatch, but $\pi_0=0$ so no contribution)
+- From state 0: $p_D(0) = 0$ (an empty vehicle accommodates any group, so no dispatch occurs)
 - From state 1: $p_D(1) = p_2$ (dispatch only when a group of size 2 arrives)
 - From state 2: $p_D(2) = p_1 + p_2 = 1$ (always dispatch)
 
 The overall dispatch probability is:
 $$
-p_D = 0 \cdot 1 + \frac{p_1}{1+p_1} \cdot p_2 + \frac{1}{1+p_1} \cdot 1 = \frac{1 + p_1 p_2}{1+p_1}
+p_D = 0 \cdot 0 + \frac{p_1}{1+p_1} \cdot p_2 + \frac{1}{1+p_1} \cdot 1 = \frac{1 + p_1 p_2}{1+p_1}
 $$
 
 The expected occupancy rate is:
