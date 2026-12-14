@@ -22,6 +22,33 @@ knitr::opts_chunk$set(echo = FALSE)
 # when a closed form is added to the text, add it here.
 # Not covered yet: the single-rider adjustment E[Ocp] (1 + p_s) of the Single-Rider
 # Queue Case.
+
+# Closed forms of the general four-parameter model as given in the text: N_D and Z as
+# polynomials in p_1, and E[Ocp] = E[x] Z / (4 N_D). They are defined outside local()
+# because the table and the figures of the document are computed from them; local()
+# below checks them against the numerical solution.
+four_seat_closed_form <- function(p) {
+  p1 <- p[1]; p2 <- p[2]; p3 <- p[3]; p4 <- p[4]
+  a <- c(p2^2 * p3 + p2 * p3^2 + p2 * p3 * p4 + p2 * p3 + p2 * p4 + p3^2 + p3 * p4 - p3 + 1,
+         p2^2 * p3 + p2^2 * p4 + 2 * p2^2 - p2 * p3 * p4 + 2 * p2 * p3 + 2 * p2 * p4 -
+           p2 - p3 * p4 + p4,
+         p2 * p3 - p2 * p4 + p3 + p4,
+         p2 + p3 + p4)
+  b <- c(p2 + 1,
+         p2^2 - p2 * p3 + p2 - p3 + 1,
+         1 - p2,
+         1)
+  N_D <- sum(a * p1^(0:3))
+  Z <- sum(b * p1^(0:3))
+  E_x <- p1 + 2 * p2 + 3 * p3 + 4 * p4
+  c(E_x = E_x, p_D = N_D / Z, E_Ocp = E_x * Z / (4 * N_D))
+}
+# Representative distributions (p_1, p_2, p_3, p_4) of the Numerical Analysis section.
+four_seat_examples <- list("Uniform"       = c(0.25, 0.25, 0.25, 0.25),
+                           "Singles-heavy" = c(0.60, 0.20, 0.10, 0.10),
+                           "Pairs-heavy"   = c(0.10, 0.60, 0.20, 0.10),
+                           "Large groups"  = c(0.10, 0.20, 0.30, 0.40))
+
 local({
   tol_exact <- 1e-10  # closed form against the numerical solution
   tol_print <- 5e-4   # values printed in the text with three decimals
@@ -146,6 +173,9 @@ local({
     check("four-seat E[x]", E_x, ref$E_x)
     check("four-seat E[Ocp] = E[x] Z / (4 N_D)",
           E_x * sum(b * p1^(0:3)) / (4 * sum(a * p1^(0:3))), ref$E_Ocp)
+    # the function that the table and the figures use
+    check("four-seat closed-form function", unname(four_seat_closed_form(p)),
+          c(ref$E_x, ref$p_D, ref$E_Ocp))
     ref
   }
   for (p in list(c(0.37, 0.11, 0.30, 0.22), c(0.60, 0.20, 0.05, 0.15),
@@ -153,6 +183,54 @@ local({
     ref <- four_seat(p)
     check("four-seat simulation", simulate(p), c(ref$p_D, ref$E_Ocp), tol_sim)
   }
+
+  ## Four-seat case: Numerical Analysis -------------------------------------------
+  E_closed <- function(p) four_seat_closed_form(p)[["E_Ocp"]]
+  # table: p_D is printed with four decimals and E[Ocp] with three
+  for (p in four_seat_examples) {
+    ref <- single_row(p)
+    cf <- four_seat_closed_form(p)
+    check("table row", unname(cf), c(ref$E_x, ref$p_D, ref$E_Ocp))
+    check("table row: the printed p_D reproduces the printed E[Ocp]",
+          round(cf[["E_x"]] / (4 * round(cf[["p_D"]], 4)), 3), round(cf[["E_Ocp"]], 3))
+  }
+  # text: highest and lowest occupancy among the four distributions
+  E_tab <- unname(sapply(four_seat_examples, E_closed))
+  check("table: Singles-heavy is highest, Uniform is lowest",
+        c(which.max(E_tab), which.min(E_tab)), c(2, 1))
+  check("table: values quoted in the text", E_tab[c(2, 1)], c(0.871, 0.833), tol_print)
+  # text: all groups of the same size k
+  check("single group size", sapply(1:4, function(k) E_closed(as.numeric(1:4 == k))),
+        c(1, 1, 3 / 4, 1))
+  # text: the slice of Fig.4, p_2 = p_3 = (1 - p_1 - p_4) / 2
+  slice <- function(p1, p4) E_closed(c(p1, (1 - p1 - p4) / 2, (1 - p1 - p4) / 2, p4))
+  g <- expand.grid(p1 = seq(0, 1, by = 0.02), p4 = seq(0, 1, by = 0.02))
+  g <- g[g$p1 + g$p4 <= 1 - 1e-9 | (g$p1 + g$p4 < 1 + 1e-9 & g$p1 * g$p4 == 0), ]
+  E_slice <- mapply(slice, g$p1, g$p4)
+  check("Fig.4: corners and minimum of the slice",
+        c(slice(1, 0), slice(0, 1), min(E_slice), slice(0, 0)), c(1, 1, 3 / 4, 3 / 4))
+  edge <- optimize(function(t) E_closed(c(t, 0, 0, 1 - t)), c(0, 1))
+  check("Fig.4: lowest value on the edge p_1 + p_4 = 1", edge$objective, 0.813, tol_print)
+  check("Fig.4: position of that value", edge$minimum, 0.56, 5e-3)
+  # text: lowest occupancy of the model, on the edge p_1 = p_4 = 0
+  q <- sqrt(5) - 2
+  check("minimum on the edge p_1 = p_4 = 0", E_closed(c(0, q, 1 - q, 0)), (5 + sqrt(5)) / 10)
+  qs <- seq(0, 1, by = 0.001)
+  E_23 <- (3 + 2 * qs - qs^2) / (4 * (1 + qs - qs^2))
+  check("edge p_1 = p_4 = 0 reduces to E[Ocp_{2,3}] of Case C",
+        sapply(qs[seq(1, 1001, by = 100)], function(t) E_closed(c(0, t, 1 - t, 0))),
+        E_23[seq(1, 1001, by = 100)])
+  check("minimum of that expression", c(min(E_23), qs[which.min(E_23)]),
+        c((5 + sqrt(5)) / 10, q), 1e-3)
+  check("printed minimum and its position", c((5 + sqrt(5)) / 10, q), c(0.724, 0.236), tol_print)
+  # text: grid search over the simplex with step 0.02
+  s3 <- expand.grid(p1 = 0:50, p2 = 0:50, p3 = 0:50)
+  s3 <- s3[s3$p1 + s3$p2 + s3$p3 <= 50, ]
+  E_grid <- mapply(function(i, j, k) E_closed(c(i, j, k, 50 - i - j - k) / 50), s3$p1, s3$p2, s3$p3)
+  best <- s3[which.min(E_grid), ]
+  check("grid search: the lowest value lies on the edge p_1 = p_4 = 0 near p_2 = 0.236",
+        c(best$p1, 50 - best$p1 - best$p2 - best$p3, best$p2 / 50, min(E_grid) >= (5 + sqrt(5)) / 10 - 1e-12),
+        c(0, 0, 0.24, 1))
 
   ## Four-seat case: Single-Parameter Model -------------------------------------
   # text: pi on the state space {1, 2, 3, 4}, p_D and both forms of E[Ocp]
@@ -178,6 +256,14 @@ local({
     check("single-parameter E[Ocp]", one_par_E(p), ref$E_Ocp)
     check("single-parameter E[Ocp], first form", (3 - 2 * p) / 4 / one_par_p_D(p), ref$E_Ocp)
   }
+  # text and Fig.5: E[Ocp] increases from 9/11 at p = 0 to 1 at p = 1; the figure is drawn
+  # from the general closed form
+  ps <- seq(0, 1, by = 0.001)
+  check("single-parameter E[Ocp] is increasing", all(diff(one_par_E(ps)) > 0), TRUE)
+  check("single-parameter E[Ocp] at the end points", c(one_par_E(0), one_par_E(1)), c(9 / 11, 1))
+  check("Fig.5 uses the general closed form",
+        sapply(ps[seq(1, 1001, by = 50)], function(p) four_seat_closed_form(c(p, rep((1 - p) / 3, 3)))[["E_Ocp"]]),
+        one_par_E(ps[seq(1, 1001, by = 50)]))
   # text: example at p = 1/20, with p_2 = p_3 = p_4 = 19/60 and E[x] = 2.9
   p <- 1 / 20
   p_D_j <- c(19 / 60, 19 / 60 + 19 / 60, 19 / 60 + 19 / 60 + 19 / 60, 1)
@@ -634,7 +720,12 @@ p_1 & p_2 & p_3 & p_4
 \end{pmatrix}
 $$
 
-### Stationary Distribution
+### General Four-Parameter Model
+
+We first analyze the model with all four arrival probabilities $(p_1, p_2, p_3, p_4)$ left general.
+We derive the stationary distribution, the dispatch probability, and the expected occupancy in closed form, and then evaluate them numerically for representative arrival distributions.
+
+#### Stationary Distribution
 
 For the general four-parameter model $(p_1, p_2, p_3, p_4)$ with $p_1 + p_2 + p_3 + p_4 = 1$, solving the eigenvector equation $\pi T = \pi$ yields:
 
@@ -658,10 +749,7 @@ Z = p_1^3 - p_1^2 p_2 + p_1^2 + p_1 p_2^2 - p_1 p_2 p_3 + p_1 p_2 - p_1 p_3 + p_
 $$
 is the normalizing constant, simplified using the constraint $p_1 + p_2 + p_3 + p_4 = 1$.
 
-While this solution is exact, the complexity of the expressions makes analytical interpretation difficult.
-To gain deeper insight into the relationship between arrival patterns and occupancy rates, we introduce a simplified single-parameter model later in this analysis.
-
-### Dispatch Probability
+#### Dispatch Probability
 
 For the general four-parameter model, the dispatch probability is calculated as:
 $$
@@ -704,7 +792,7 @@ b_0 &= p_2 + 1
 \end{align}
 $$
 
-### Expected Occupancy
+#### Expected Occupancy
 
 For the general four-parameter model, the expected occupancy follows from the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ of the Expected Seat Occupancy section, with $n=4$ and the mean group size $\mathrm{E}[x] = p_1 + 2p_2 + 3p_3 + 4p_4$.
 Substituting $p_D = N_D/Z$, we obtain:
@@ -714,11 +802,68 @@ $$
 where $N_D$ and $Z$ are the polynomials in $p_1$ given in the Dispatch Probability section.
 The sum over the states in the definition of $\mathrm{E}[Ocp]$ therefore need not be evaluated separately: the stationary distribution enters only through $p_D$.
 
-The complexity of this expression motivates the introduction of a simplified single-parameter model for gaining analytical insight.
+#### Numerical Analysis
+
+The closed-form expressions allow the dispatch probability and the expected occupancy to be evaluated directly for any arrival distribution.
+The following table lists four representative distributions.
+
+```{r fourseattable}
+tab <- t(sapply(four_seat_examples, function(p) c(p, four_seat_closed_form(p))))
+knitr::kable(
+  data.frame(Distribution = rownames(tab), tab, row.names = NULL),
+  digits = c(0, 2, 2, 2, 2, 2, 4, 3),
+  align = "lccccccc",
+  col.names = c("Distribution", "$p_1$", "$p_2$", "$p_3$", "$p_4$",
+                "$\\mathrm{E}[x]$", "$p_D$", "$\\mathrm{E}[Ocp]$")
+)
+```
+
+Among these four distributions, the expected occupancy is highest for the singles-heavy distribution (0.871) and lowest for the uniform distribution (0.833).
+This is consistent with the fact that a single guest fits into any vehicle that is not full.
+
+As a consistency check, consider the cases in which all groups have the same size $k$, i.e., $p_k=1$.
+The expression for $\mathrm{E}[Ocp]$ gives 1 for $k=1$, $k=2$, and $k=4$, and $3/4$ for $k=3$: groups of size 1, 2, or 4 fill the four seats exactly, whereas a group of size 3 always leaves one seat empty.
+
+To visualize the dependence on the arrival distribution, Fig.4 shows the expected occupancy over the $(p_1, p_4)$ plane, with the remaining probability divided equally between the sizes 2 and 3, i.e., $p_2=p_3=(1-p_1-p_4)/2$.
+We choose this slice because sizes 1 and 4 are the two extremes: a single guest fits into any vehicle that is not full, whereas a group of size 4 never shares a vehicle.
+
+```{r fourseatheatmap, fig.width = 6, fig.height = 4.5}
+grid <- expand.grid(p1 = seq(0, 1, by = 0.01), p4 = seq(0, 1, by = 0.01))
+grid <- grid[grid$p1 + grid$p4 < 1 + 1e-9, ]
+grid$E_Ocp <- mapply(function(p1, p4) {
+  q <- max(0, (1 - p1 - p4) / 2)
+  four_seat_closed_form(c(p1, q, q, p4))[["E_Ocp"]]
+}, grid$p1, grid$p4)
+
+ggplot(grid, aes(x = p1, y = p4, fill = E_Ocp)) +
+  geom_raster() +
+  scale_fill_viridis_c(limits = c(0.75, 1), name = "E[Ocp]") +
+  coord_fixed() +
+  labs(x = expression(p[1]), y = expression(p[4]),
+       title = "Fig.4: Expected Occupancy in the Four-Seat Case",
+       subtitle = expression(p[2] == p[3]))
+```
+
+In this slice, the expected occupancy equals 1 at the two corners $p_1=1$ and $p_4=1$, and takes its lowest value $3/4$ at $p_1=p_4=0$, where groups of size 2 and 3 arrive with equal probability.
+The occupancy is not monotonic in between: along the edge $p_1+p_4=1$, where only groups of size 1 and 4 arrive, it falls to approximately 0.813 near $p_1=0.56$, since a group of size 4 that follows single guests forces a partly filled vehicle to be dispatched.
+
+The slice does not contain the lowest occupancy of the model.
+A search over a grid on the whole set of distributions (step 0.02 in each probability) finds the lowest value on the edge $p_1=p_4=0$, where only groups of size 2 and 3 arrive.
+On this edge the expression reduces to
+$$
+\mathrm{E}[Ocp] = \frac{3 + 2p_2 - p_2^2}{4(1 + p_2 - p_2^2)}
+$$
+which attains its minimum $(5+\sqrt{5})/10 \approx 0.724$ at $p_2=\sqrt{5}-2 \approx 0.236$.
+A small share of size-2 groups among size-3 groups thus yields a lower occupancy than size-3 groups alone ($3/4$), because a group of size 2 that is followed by a group of size 3 is dispatched in a half-empty vehicle.
+The same expression appears as $\mathrm{E}[Ocp_{2,3}]$ in Case C of the Pre-grouping Case.
+
+These results show that the expected occupancy depends on the arrival distribution in a way that is not apparent from the closed-form expressions: although exact, $N_D$ and $Z$ involve all four probabilities, and the effect of one group size depends on the shares of the others.
+The numerical results suggest that single guests play a distinct role, as they can fill seats that no other group can use.
+The next section studies this role in a simplified model with a single parameter.
 
 ### Single-Parameter Model
 
-To obtain an explicit solution, we introduce a single-parameter model by setting $p_1=p$ and $p_2=p_3=p_4=(1-p)/3$.
+To isolate the effect of single guests, we introduce a single-parameter model by setting $p_1=p$ and $p_2=p_3=p_4=(1-p)/3$.
 This represents the simplest scenario where single guests arrive with probability $p$, and all multi-person groups (sizes 2, 3, 4) are equally likely, each with probability $(1-p)/3$.
 Then from the equation $\pi T=\pi$, we can obtain the stationary state on the state space $\Sigma = \{1,2,3,4\}$:
 $$
@@ -740,6 +885,22 @@ $$
   &=& \frac{9(p+1)(3-2p)(2p^2-p+2)}{2(-28p^4+24p^3+6p^2-8p+33)}
   \end{eqnarray}
 $$
+
+Fig.5 shows the expected occupancy as a function of $p$.
+
+```{r fourseatoneparameter, fig.width = 7, fig.height = 4}
+df <- data.frame(p = seq(0, 1, by = 0.01))
+df$E_Ocp <- sapply(df$p, function(p) four_seat_closed_form(c(p, rep((1 - p) / 3, 3)))[["E_Ocp"]])
+
+ggplot(df, aes(x = p, y = E_Ocp)) +
+  geom_line(color = "blue", linewidth = 1) +
+  labs(x = expression(p), y = "Expected Occupancy Rate",
+       title = "Fig.5: Expected Occupancy vs Single Guest Probability (Four-Seat Case)") +
+  ylim(0.8, 1.0)
+```
+
+In contrast to the two-seat case (Fig.3), where the occupancy is lowest at $p_1=0.5$, the expected occupancy of this model increases monotonically from $9/11 \approx 0.818$ at $p=0$ to 1 at $p=1$.
+When the multi-person groups have sizes 2, 3, and 4 with equal probability, a vehicle is often dispatched with one or two empty seats, and a larger share of single guests fills more of them.
 
 
 We substitute concrete values into the parameters.
