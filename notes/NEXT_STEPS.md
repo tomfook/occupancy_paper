@@ -3,7 +3,7 @@
 このファイルは、occupancy.Rmdに追加すべき分析内容を記録したものです。
 分析は以下の順序で実施することを推奨します（詳細は「研究の評価と今後の方向性」）：
 
-0. **Part 0**: 土台固め（誤りの修正、恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を軸に再構成、自動検証）
+0. **Part 0**: 土台固め（誤りの修正、恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を軸に再構成、自動検証）— ✅ 完了（2026-12-14）
 1. **Part 1**: Single Queue Caseの一般4パラメータ分析（基礎的な理解）
 2. **Part 2 → Part A**: Pre-grouping戦略の最適性条件の導出、一般 $n$ 席への拡張
 3. **Part B**: 多列を平均報酬MDPとして解き直す
@@ -73,7 +73,7 @@ $$
 ## 今後の方向性（優先順）
 
 ```
-Part 0: 土台固め（誤りの修正・恒等式を軸に再構成・自動検証）   ← 最優先
+Part 0: 土台固め（誤りの修正・恒等式を軸に再構成・自動検証）   ← ✅ 完了（2026-12-14）
   ↓
 Part 1: Single Queue Caseの一般4パラメータ分析（数値分析・可視化）
   ↓
@@ -84,9 +84,13 @@ Part B: 多列を平均報酬MDPとして解き直す
 Part C: ロバスト性・実データ・関連研究
 ```
 
-### Part 0: 土台固め（最優先）
+### Part 0: 土台固め（✅ 完了 2026-12-14）
 
-- **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える（✅ 導入は2026-12-13に完了。定常性 $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$ から導出）。残り: 一般4パラメータの「Expected Occupancy」節（現在 "(to be analyzed)"）をこれで埋める
+- **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える（✅ 導入は2026-12-13に完了。定常性 $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$ から導出）
+  - ✅ **完了（2026-12-14）**: 一般4パラメータの「Expected Occupancy」節（"(to be analyzed)" だった）を、恒等式から $\mathrm{E}[Ocp] = \dfrac{\mathrm{E}[x]}{4\,p_D} = \dfrac{(p_1+2p_2+3p_3+4p_4)\,Z}{4\,N_D}$ で埋めた。$N_D$ と $Z$ は Dispatch Probability 節の多項式をそのまま使い、状態ごとの和は計算していない
+  - 検証チャンクの `four_seat()` に2行追加: $\mathrm{E}[x]=p_1+2p_2+3p_3+4p_4$ と、上の式（参照値は定義どおりの和 $\frac{1}{p_D}\sum_j \pi_j \frac{j}{4} p_D(j)$ の数値解で、恒等式を経由しない）。5点で照合するので、チェック数は 334 → 344
+  - あわせて、Dispatch Probability 節の末尾にあった「式の複雑さが単純化モデルの動機になる」という一文を、この節の末尾（Single-Parameter Model の直前）に移した
+  - 本文には数値を載せていない（一般モデルの数値例は Part 1）。確認だけした値: グループサイズが1種類だけの場合、式は $k=1,2,4$ で $1$、$k=3$ で $3/4$ を返す。一様分布では $5/6$、$p=(0,\tfrac13,\tfrac13,\tfrac13)$ では $9/11$
 - **Step 0.2**: ✅ **完了（2026-12-13）**。事前グルーピング Case A/B/C の全体満席率を、合算したディスパッチ確率 $p_D=\sum_q w_q\,p_D^{(q)}$ から $\mathrm{E}[x]/(4\,p_D)$ で出す形に修正し、Comparison の数値を 0.900 / 0.844 / 0.844 に更新した。あわせて Comparison に「Case A は $(p_2,p_3,p_4)$ のどんな分布でも最適」という主張と、B・C の優劣条件を追加した（下の Part 2 の注記を参照）。CLAUDE.md の「Multiple Queue Models」も修正済み
 - **Step 0.3**: ✅ **完了（2026-12-14）**。Single-Parameter Model 節・Single-Rider Queue Case 節の状態の並びを $\{1,2,3,4\}$ に直した（旧Part 1.5参照）
   - 原因: この2節は Interpretation B（状態 $0$〜$3$ ＝次のグループが来た時点の着席数）で書かれていた。B の状態 $0$ は A の状態 $4$ にあたるので、並びが $(4,1,2,3)$、添字が $\pi_0,\dots,\pi_3$ になっていた
@@ -96,7 +100,7 @@ Part C: ロバスト性・実データ・関連研究
   - 検証チャンクに追加: Single-Parameter Model の $\pi$ の閉形式、$\mathrm{E}[x]=3-2p$、$p=1/20$ の $\pi$・$p_D$（状態ごとの和）・$\mathrm{E}[Ocp]$、印字した値どうしの再現、Single-Rider Queue Case の $\pi$。4桁で印字した値の許容誤差を $5\times10^{-5}$ に分けた（それまでは3桁と同じ $5\times10^{-4}$ で、$0.8827$ を通していた）
   - 手を付けていないもの: Single-Rider Queue Case の補正 $\mathrm{E}[Ocp](1+p_s)$（問題表の3。別の導出が要る）
 - **Step 0.4**: ✅ **追加済み（2026-12-14）**。occupancy.Rmd の冒頭（`setup` の直後）に、出力を出さない `verification` チャンクを置いた。本文の閉形式を R に書き写し、(a) $T_{jk}$ の定義から組んだ行列の定常分布（連立一次方程式の数値解）、(b) 着席過程そのもののシミュレーション（種は固定、40 万グループ）と突き合わせ、不一致なら式の名前と値を出してレンダリングを止める
-  - 対象: 二席の $T$・$\pi$・状態別の $p_D(j)$・$p_D$・$\mathrm{E}[Ocp]$、四席一般解の $T$・$\pi$・$Z$・$p_D=N_D/Z$、恒等式、Single-Parameter Model の $p_D$ と $\mathrm{E}[Ocp]$、Case A/B/C の各キューと合算の $p_D$・$\mathrm{E}[Ocp]$、Comparison の差の式と参照分布の値
+  - 対象: 二席の $T$・$\pi$・状態別の $p_D(j)$・$p_D$・$\mathrm{E}[Ocp]$、四席一般解の $T$・$\pi$・$Z$・$p_D=N_D/Z$・$\mathrm{E}[Ocp]=\mathrm{E}[x]\,Z/(4\,N_D)$（最後は Step 0.1 で追加）、恒等式、Single-Parameter Model の $p_D$ と $\mathrm{E}[Ocp]$、Case A/B/C の各キューと合算の $p_D$・$\mathrm{E}[Ocp]$、Comparison の差の式と参照分布の値
   - 未対象: 単独ライダーの補正 $\mathrm{E}[Ocp](1+p_s)$。Single-Parameter Model と Single-Rider Queue Case の $\pi$ は Step 0.3 で追加した（2026-12-14）。$T_D$ と重みベクトルは本文から削ったので、対象から外れた
   - チャンクを入れる過程で見つかった本文の誤り: 二席の例の $p_D(0)=p_1+p_2=1$。一般式 $p_D(j)=\sum_{k=n-j+1}^{n}p_k$ では空和で 0 であり、空の車両にはどのグループも乗れるので 0 が正しい（$\pi_0=0$ なので $p_D$ と $\mathrm{E}[Ocp]$ の値は変わらない）。本文と照合を同じ編集で修正済み（2026-12-14）
   - チャンクが確かめるのは R への書き写しで、LaTeX そのものではない。本文の式を変えるときは、チャンクの式も同じ編集で変える（CLAUDE.md の「Verification Chunk」）
@@ -211,7 +215,7 @@ Single Queue Case（pre-groupingなし）において、一般的な4パラメ�
 - 同様に $Z = b_0 + b_1 p_1 + b_2 p_1^2 + b_3 p_1^3$
 - occupancy.Rmdに「Dispatch Probability」セクションとして追加済み
 
-#### Step 1.3b: Expected Occupancy の解析解導出 🔄 次のタスク
+#### Step 1.3b: Expected Occupancy の解析解導出 ✅ 完了（2026-12-14、Part 0 Step 0.1）
 
 **目標**: 一般4パラメータモデルでの $\mathrm{E}[Ocp]$ を解析的に導出
 
@@ -227,6 +231,8 @@ where
 
 **更新（2026-12-13）**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ により
 $\mathrm{E}[Ocp] = \dfrac{(p_1+2p_2+3p_3+4p_4)\,Z}{4\,N_D}$ と書ける。以下の分子の個別計算は不要（Part 0, Step 0.1 で対応）。
+
+**完了（2026-12-14）**: この式を occupancy.Rmd の「Expected Occupancy」節に入れ、検証チャンクに照合を足した。下の旧案（分子を $p_1$ の多項式に整理する）は実施していない。
 
 **実装方法**（旧案）:
 - SymPy MCPで $\mathrm{E}[Ocp]$ の分子を計算
@@ -540,17 +546,16 @@ This parameterization allows us to:
 
 ## 実装ロードマップ（更新版）
 
-### Phase 1: 解析解の完成 🔄 進行中
+### Phase 1: 解析解の完成 ✅ 完了（2026-12-14）
 
 - ✅ **Step 1.1**: 状態空間の明確化と遷移行列の検証
 - ✅ **Step 1.2**: 定常分布の解析解導出（SymPy MCP使用）
 - ✅ **Step 1.3a**: Dispatch probability の解析解導出
   - p1を含む多項式形式で表現：$N_D = a_0 + a_1 p_1 + a_2 p_1^2 + a_3 p_1^3$
   - occupancy.Rmdに「Dispatch Probability」セクションを追加
-- 🔄 **Step 1.3b**: Expected occupancy の解析解導出（次のタスク）
-  - SymPy MCPで $\mathrm{E}[Ocp]$ を計算
-  - p1を含む多項式形式で整理
-  - occupancy.Rmdの「Expected Occupancy」セクションに追記
+- ✅ **Step 1.3b**: Expected occupancy の解析解導出（2026-12-14）
+  - 恒等式から $\mathrm{E}[Ocp] = (p_1+2p_2+3p_3+4p_4)\,Z/(4\,N_D)$（分子を別に計算する旧案は不要になった）
+  - occupancy.Rmdの「Expected Occupancy」セクションに記載、検証チャンクで照合
 
 ### Phase 2: 数値分析の実装
 
@@ -997,7 +1002,7 @@ install.packages("ggtern")
 
 ## 推奨される実施順序
 
-0. **Part 0: 土台固め**（2026-12-13 追加、最優先）
+0. **Part 0: 土台固め**（2026-12-13 追加、✅ 2026-12-14 完了）
    - 理由: 事前グルーピングの数値など結論に影響する誤りが残っている。恒等式を軸にすると以降の分析が単純になる
    - 詳細: 冒頭の「研究の評価と今後の方向性」参照。Part 2 の後は Part A → B → C に進む
 

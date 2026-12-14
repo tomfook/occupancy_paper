@@ -141,6 +141,11 @@ local({
            1)
     check("four-seat Z as a polynomial in p_1", sum(b * p1^(0:3)), Z)
     check("four-seat p_D = N_D / Z", sum(a * p1^(0:3)) / sum(b * p1^(0:3)), ref$p_D)
+    # text: E[Ocp] = E[x] Z / (4 N_D) with E[x] = p_1 + 2 p_2 + 3 p_3 + 4 p_4
+    E_x <- p1 + 2 * p2 + 3 * p3 + 4 * p4
+    check("four-seat E[x]", E_x, ref$E_x)
+    check("four-seat E[Ocp] = E[x] Z / (4 N_D)",
+          E_x * sum(b * p1^(0:3)) / (4 * sum(a * p1^(0:3))), ref$E_Ocp)
     ref
   }
   for (p in list(c(0.37, 0.11, 0.30, 0.22), c(0.60, 0.20, 0.05, 0.15),
@@ -699,11 +704,18 @@ b_0 &= p_2 + 1
 \end{align}
 $$
 
+### Expected Occupancy
+
+For the general four-parameter model, the expected occupancy follows from the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ of the Expected Seat Occupancy section, with $n=4$ and the mean group size $\mathrm{E}[x] = p_1 + 2p_2 + 3p_3 + 4p_4$.
+Substituting $p_D = N_D/Z$, we obtain:
+$$
+\mathrm{E}[Ocp] = \frac{\mathrm{E}[x]}{4 \, p_D} = \frac{(p_1 + 2p_2 + 3p_3 + 4p_4) \, Z}{4 \, N_D}
+$$
+where $N_D$ and $Z$ are the polynomials in $p_1$ given in the Dispatch Probability section.
+The sum over the states in the definition of $\mathrm{E}[Ocp]$ therefore need not be evaluated separately: the stationary distribution enters only through $p_D$.
+
 The complexity of this expression motivates the introduction of a simplified single-parameter model for gaining analytical insight.
 
-### Expected Occupancy
-(to be analyzed)
- 
 ### Single-Parameter Model
 
 To obtain an explicit solution, we introduce a single-parameter model by setting $p_1=p$ and $p_2=p_3=p_4=(1-p)/3$.
