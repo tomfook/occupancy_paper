@@ -21,7 +21,7 @@
 | # | 場所 | 問題 | 対応先 |
 |---|------|------|--------|
 | 1 | occupancy.Rmd「Pre-grouping Case」「Comparison」 | ✅ **修正済み（2026-12-13）**。全体満席率を「グループ到着割合」で加重平均していたが、正しい重みは「車両数の割合」。数値が変わった（下表） | Part 0, Step 0.2 |
-| 2 | occupancy.Rmd「Single-Parameter Model」「Single-Rider Queue Case」 | 値は正しいが状態の並びが $(4,1,2,3)$ で、宣言した $\Sigma=\{1,2,3,4\}$ の順ではない | Part 0, Step 0.3（旧Part 1.5） |
+| 2 | occupancy.Rmd「Single-Parameter Model」「Single-Rider Queue Case」 | ✅ **修正済み（2026-12-14）**。値は正しいが状態の並びが $(4,1,2,3)$ で、宣言した $\Sigma=\{1,2,3,4\}$ の順ではなかった。原因は、この2節だけ Interpretation B（次のグループが来た時点の着席数 $0$〜$3$）で書かれていたこと | Part 0, Step 0.3（旧Part 1.5） |
 | 3 | occupancy.Rmd「Single-Rider Queue Case」 | 補正 $\mathrm{E}[Ocp](1+p_s)$ は上限1を超えうる。空席がある車両にしか乗れない構造を反映していない | Part A |
 | 4 | R/sim_mnr.R `get_v` | 「現在の車両の乗車人数」を最大化しており、長期平均の最適化と一致するとは限らない（ディスパッチを起こしたグループが次の車両の初期状態になるため） | Part B |
 | 5 | notes/mnr.Rmd, R/sim_mnr.R | 再現不可（`mnr_sim20240417.obj` がリポジトリにない、ライブラリ未ロード、source時に全グリッド計算が走る、`get_occupancy` が未正規化、状態図・状態ベクトルに誤記） | Part B |
@@ -88,10 +88,16 @@ Part C: ロバスト性・実データ・関連研究
 
 - **Step 0.1**: 恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(n\,p_D)$ を「Expected Seat Occupancy」節で導入し、論文の軸に据える（✅ 導入は2026-12-13に完了。定常性 $\mathrm{E}[s_{i+1}]=\mathrm{E}[s_i]$ から導出）。残り: 一般4パラメータの「Expected Occupancy」節（現在 "(to be analyzed)"）をこれで埋める
 - **Step 0.2**: ✅ **完了（2026-12-13）**。事前グルーピング Case A/B/C の全体満席率を、合算したディスパッチ確率 $p_D=\sum_q w_q\,p_D^{(q)}$ から $\mathrm{E}[x]/(4\,p_D)$ で出す形に修正し、Comparison の数値を 0.900 / 0.844 / 0.844 に更新した。あわせて Comparison に「Case A は $(p_2,p_3,p_4)$ のどんな分布でも最適」という主張と、B・C の優劣条件を追加した（下の Part 2 の注記を参照）。CLAUDE.md の「Multiple Queue Models」も修正済み
-- **Step 0.3**: Single-Parameter Model 節・Single-Rider Queue Case 節の状態の並びを $\{1,2,3,4\}$ に直す（旧Part 1.5参照）
+- **Step 0.3**: ✅ **完了（2026-12-14）**。Single-Parameter Model 節・Single-Rider Queue Case 節の状態の並びを $\{1,2,3,4\}$ に直した（旧Part 1.5参照）
+  - 原因: この2節は Interpretation B（状態 $0$〜$3$ ＝次のグループが来た時点の着席数）で書かれていた。B の状態 $0$ は A の状態 $4$ にあたるので、並びが $(4,1,2,3)$、添字が $\pi_0,\dots,\pi_3$ になっていた
+  - $T_D$ と重みベクトルも同じく B の表記だった。$T_D$ は列向きで、成分はディスパッチの回数（$2p_4$ は、サイズ4のグループが前の車両を出し、自分の車両も満席で出す分）。$p=1/20$ で $\pi$ と $T_D$ の列和の内積は $0.8828$、重みベクトルとの内積は $0.725=\mathrm{E}[x]/4$ で、$p_D$ で割れば $0.8213$ になる。つまり数値は合っていたが、行ベクトル・Interpretation A という本文の規約では読めず（$\pi T_D \mathbf{1}$ を書かれたとおりに計算すると $1.485$）、$\mathrm{E}[Ocp]$ の式は $p_D$ での割り算が抜けていた
+  - 対応: $T_D$ と重みベクトルを削り、$p_D=\sum_j \pi_j\,p_D(j)$（$p_D(j)$ は Dispatch Probability 節のもの）と恒等式 $\mathrm{E}[Ocp]=\mathrm{E}[x]/(4\,p_D)$、$\mathrm{E}[x]=3-2p$ に置き換えた
+  - 数値の修正: $p=1/20$ の $\pi$ は丸めがずれていた（$0.415$, $0.329$ は正しくは $0.414$, $0.328$）。3桁の $\pi$ から $p_D$ を計算し直すと $0.8817$ になり本文の値と合わないので、4桁 $(0.0207, 0.2363, 0.3285, 0.4145)$ で示した。$p_D$ の $0.8827$ は切り捨てで、正しい丸めは $0.8828$（厳密値 $0.88277$）
+  - 検証チャンクに追加: Single-Parameter Model の $\pi$ の閉形式、$\mathrm{E}[x]=3-2p$、$p=1/20$ の $\pi$・$p_D$（状態ごとの和）・$\mathrm{E}[Ocp]$、印字した値どうしの再現、Single-Rider Queue Case の $\pi$。4桁で印字した値の許容誤差を $5\times10^{-5}$ に分けた（それまでは3桁と同じ $5\times10^{-4}$ で、$0.8827$ を通していた）
+  - 手を付けていないもの: Single-Rider Queue Case の補正 $\mathrm{E}[Ocp](1+p_s)$（問題表の3。別の導出が要る）
 - **Step 0.4**: ✅ **追加済み（2026-12-14）**。occupancy.Rmd の冒頭（`setup` の直後）に、出力を出さない `verification` チャンクを置いた。本文の閉形式を R に書き写し、(a) $T_{jk}$ の定義から組んだ行列の定常分布（連立一次方程式の数値解）、(b) 着席過程そのもののシミュレーション（種は固定、40 万グループ）と突き合わせ、不一致なら式の名前と値を出してレンダリングを止める
   - 対象: 二席の $T$・$\pi$・状態別の $p_D(j)$・$p_D$・$\mathrm{E}[Ocp]$、四席一般解の $T$・$\pi$・$Z$・$p_D=N_D/Z$、恒等式、Single-Parameter Model の $p_D$ と $\mathrm{E}[Ocp]$、Case A/B/C の各キューと合算の $p_D$・$\mathrm{E}[Ocp]$、Comparison の差の式と参照分布の値
-  - 未対象: Single-Parameter Model と Single-Rider Queue Case の $\pi$（並びが $(4,1,2,3)$ のため。Step 0.3 で直すときに足す）、$T_D$ と重みベクトル、単独ライダーの補正
+  - 未対象: 単独ライダーの補正 $\mathrm{E}[Ocp](1+p_s)$。Single-Parameter Model と Single-Rider Queue Case の $\pi$ は Step 0.3 で追加した（2026-12-14）。$T_D$ と重みベクトルは本文から削ったので、対象から外れた
   - チャンクを入れる過程で見つかった本文の誤り: 二席の例の $p_D(0)=p_1+p_2=1$。一般式 $p_D(j)=\sum_{k=n-j+1}^{n}p_k$ では空和で 0 であり、空の車両にはどのグループも乗れるので 0 が正しい（$\pi_0=0$ なので $p_D$ と $\mathrm{E}[Ocp]$ の値は変わらない）。本文と照合を同じ編集で修正済み（2026-12-14）
   - チャンクが確かめるのは R への書き写しで、LaTeX そのものではない。本文の式を変えるときは、チャンクの式も同じ編集で変える（CLAUDE.md の「Verification Chunk」）
 
@@ -643,7 +649,9 @@ Four-seat case:
 
 ---
 
-# Part 1.5: Single-Parameter Model Section の表記修正（将来の課題）
+# Part 1.5: Single-Parameter Model Section の表記修正（✅ 対応済み 2026-12-14）
+
+> **対応済み（2026-12-14）**: Part 0, Step 0.3 で修正した。以下は当時の計画の記録で、行番号と一部の数値は古い。実際の修正では、$p=1/20$ の $\pi$ を4桁 $(0.0207, 0.2363, 0.3285, 0.4145)$ で示した（下の $0.329$, $0.415$ は丸めのずれで、3桁なら $0.328$, $0.414$）。検証タスク（一般解との整合）は、検証チャンクが両方の閉形式を同じ数値解と毎回照合することで代えている。
 
 ## 問題点
 
@@ -693,7 +701,7 @@ $$
 > $$
 > \pi = \frac{1}{6(p+1)(2p^2-p+2)}\left(2p^3+2p^2+5p,\ 4p^3+4p^2-2p+3,\ 6p^3-2p^2+p+4,\ 2p^2+2p+5\right)
 > $$
-> （SymPyで確認済み）。$p_D$ と $\mathrm{E}[Ocp]$ の式は正しい。Single-Rider Queue Case の $\pi=(0.417, 0, 0.25, 0.333)$ も同じ旧順序で、正しくは $(0, 0.25, 0.333, 0.417)$。$T_D$ と重みベクトルも旧順序に見えるので要確認（未検証）。
+> （SymPyで確認済み）。$p_D$ と $\mathrm{E}[Ocp]$ の式は正しい。Single-Rider Queue Case の $\pi=(0.417, 0, 0.25, 0.333)$ も同じ旧順序で、正しくは $(0, 0.25, 0.333, 0.417)$。$T_D$ と重みベクトルは、確認の結果、同じく Interpretation B（列向き）の表記だった（2026-12-14。Part 0, Step 0.3 に記録）。
 
 ### 2. 状態インデックスの誤り（行397）
 - 数値例で$\pi_0, \pi_1, \pi_2, \pi_3$というインデックスが使われている

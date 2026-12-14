@@ -20,12 +20,12 @@ knitr::opts_chunk$set(echo = FALSE)
 # A mismatch stops the rendering and names the expression.
 # When an equation in the text changes, change its transcription here as well;
 # when a closed form is added to the text, add it here.
-# Not covered yet: the stationary vectors of the Single-Parameter Model and of the
-# Single-Rider Queue Case, which are listed in a different state order; the matrix T_D
-# and the weight vector of the Single-Parameter Model; the single-rider adjustment.
+# Not covered yet: the single-rider adjustment E[Ocp] (1 + p_s) of the Single-Rider
+# Queue Case.
 local({
   tol_exact <- 1e-10  # closed form against the numerical solution
-  tol_print <- 5e-4   # values printed in the text with three or four decimals
+  tol_print <- 5e-4   # values printed in the text with three decimals
+  tol_print4 <- 5e-5  # values printed in the text with four decimals
   n_sim     <- 4e5    # arriving groups per simulation
   tol_sim   <- 5e-3   # more than five standard errors of a simulated dispatch probability
   n_checks  <- 0
@@ -150,7 +150,14 @@ local({
   }
 
   ## Four-seat case: Single-Parameter Model -------------------------------------
-  # text: p_D and both forms of E[Ocp] for p_1 = p, p_2 = p_3 = p_4 = (1 - p) / 3
+  # text: pi on the state space {1, 2, 3, 4}, p_D and both forms of E[Ocp]
+  # for p_1 = p, p_2 = p_3 = p_4 = (1 - p) / 3
+  one_par_pi <- function(p) {
+    c(2 * p^3 + 2 * p^2 + 5 * p,
+      4 * p^3 + 4 * p^2 - 2 * p + 3,
+      6 * p^3 - 2 * p^2 + p + 4,
+      2 * p^2 + 2 * p + 5) / (6 * (p + 1) * (2 * p^2 - p + 2))
+  }
   one_par_p_D <- function(p) {
     (-28 * p^4 + 24 * p^3 + 6 * p^2 - 8 * p + 33) / (18 * (p + 1) * (2 * p^2 - p + 2))
   }
@@ -160,14 +167,27 @@ local({
   }
   for (p in c(0, 1 / 20, 0.3, 0.7, 1)) {
     ref <- single_row(c(p, rep((1 - p) / 3, 3)))
+    check("single-parameter pi", one_par_pi(p), ref$stat[-1])
+    check("single-parameter E[x] = 3 - 2p", 3 - 2 * p, ref$E_x)
     check("single-parameter p_D", one_par_p_D(p), ref$p_D)
     check("single-parameter E[Ocp]", one_par_E(p), ref$E_Ocp)
     check("single-parameter E[Ocp], first form", (3 - 2 * p) / 4 / one_par_p_D(p), ref$E_Ocp)
   }
-  # text: values printed for p = 1/20 and for the main queue of the Single-Rider Queue Case
-  check("p_D at p = 1/20", one_par_p_D(1 / 20), 0.8827, tol_print)
-  check("E[Ocp] at p = 1/20", one_par_E(1 / 20), 0.8213, tol_print)
-  check("p_D at p = 0", one_par_p_D(0), 0.9167, tol_print)
+  # text: example at p = 1/20, with p_2 = p_3 = p_4 = 19/60 and E[x] = 2.9
+  p <- 1 / 20
+  p_D_j <- c(19 / 60, 19 / 60 + 19 / 60, 19 / 60 + 19 / 60 + 19 / 60, 1)
+  check("p_2 = p_3 = p_4 at p = 1/20", (1 - p) / 3, 19 / 60)
+  check("pi at p = 1/20", one_par_pi(p), c(0.0207, 0.2363, 0.3285, 0.4145), tol_print4)
+  check("p_D at p = 1/20, sum over states", sum(one_par_pi(p) * p_D_j), one_par_p_D(p))
+  check("p_D at p = 1/20", one_par_p_D(p), 0.8828, tol_print4)
+  check("E[Ocp] at p = 1/20", 2.9 / (4 * one_par_p_D(p)), 0.8213, tol_print4)
+  # The printed values reproduce each other.
+  check("p_D at p = 1/20 from the printed pi",
+        sum(c(0.0207, 0.2363, 0.3285, 0.4145) * p_D_j), 0.8828, tol_print4)
+  check("E[Ocp] at p = 1/20 from the printed p_D", 2.9 / (4 * 0.8828), 0.8213, tol_print4)
+  # text: values printed for the main queue of the Single-Rider Queue Case (p = 0)
+  check("pi at p = 0", one_par_pi(0), c(0, 0.25, 0.333, 0.417), tol_print)
+  check("p_D at p = 0", one_par_p_D(0), 0.9167, tol_print4)
   check("E[Ocp] at p = 0", one_par_E(0), 0.818, tol_print)
 
   ## Pre-grouping Case ------------------------------------------------------------
@@ -688,13 +708,11 @@ The complexity of this expression motivates the introduction of a simplified sin
 
 To obtain an explicit solution, we introduce a single-parameter model by setting $p_1=p$ and $p_2=p_3=p_4=(1-p)/3$.
 This represents the simplest scenario where single guests arrive with probability $p$, and all multi-person groups (sizes 2, 3, 4) are equally likely, each with probability $(1-p)/3$.
-Then from the equation $\pi T=\pi$, we can obtain the stationary state
+Then from the equation $\pi T=\pi$, we can obtain the stationary state on the state space $\Sigma = \{1,2,3,4\}$:
 $$
-\pi = \frac{1}{6(p+1)(2p^2-p+2)}\begin{pmatrix}
-  2p^2+2p+5\\
-  2p^3+2p^2+5p\\
-  4p^3+4p^2-2p+3\\
-  6p^3-2p^2+p+4
+\pi = \begin{pmatrix}\pi_1 & \pi_2 & \pi_3 & \pi_4\end{pmatrix}
+  = \frac{1}{6(p+1)(2p^2-p+2)}\begin{pmatrix}
+  2p^3+2p^2+5p & 4p^3+4p^2-2p+3 & 6p^3-2p^2+p+4 & 2p^2+2p+5
   \end{pmatrix}
 $$
 
@@ -715,31 +733,17 @@ $$
 We substitute concrete values into the parameters.
 In case of $p=1/20$, 
 $$
-\pi = \begin{pmatrix}\pi_0 & \pi_1 & \pi_2 & \pi_3\end{pmatrix}= \begin{pmatrix}0.415 & 0.021 & 0.236 & 0.329\end{pmatrix}.
+\pi = \begin{pmatrix}\pi_1 & \pi_2 & \pi_3 & \pi_4\end{pmatrix}= \begin{pmatrix}0.0207 & 0.2363 & 0.3285 & 0.4145\end{pmatrix}.
 $$
 
-To calculate the dispatch probability, we define the dispatch transition matrix $T_D$, which contains only the transition probabilities that result in vehicle dispatch:
+To calculate the dispatch probability, we weight the dispatch probability from each state, $p_D(j)$ of the Dispatch Probability section, by the stationary distribution.
+With $p_2=p_3=p_4=19/60$,
 $$
-T_D = \begin{pmatrix}
-  p_4&p_3+2p_4&p_2+2p_4&p_1+2p_4\\
-  0&0&0&0\\
-  0&0&0&p_2\\
-  0&0&p_3&p_3
-  \end{pmatrix}
+p_D = \sum_{j=1}^{4} \pi_j p_D(j) = \pi_1 p_4 + \pi_2 (p_3+p_4) + \pi_3 (p_2+p_3+p_4) + \pi_4 = 0.8828
 $$
-thus
+Therefore, by the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ with $n=4$ and $\mathrm{E}[x] = 3-2p = 2.9$, the expected occupancy is
 $$
-p_D = \pi T_D \mathbf{1}=0.8827
-$$
-Therefore, the expected occupancy is
-$$
-\mathrm{E}[Ocp] = \pi \begin{pmatrix}
-  p_4 \\
-  p_3+\frac54p_4\\
-  p_2+\frac12p_3+\frac32p_4\\
-  p_1+\frac34p_2+\frac34p_3+\frac74p_4\\
-\end{pmatrix}
-  =0.8213
+\mathrm{E}[Ocp] = \frac{2.9}{4 \, p_D} = 0.8213
 $$
 
 ### Single-Rider Queue Case
@@ -754,7 +758,7 @@ $$
 
 Then we can obtain the stationary state as:
 $$
-\pi=\begin{pmatrix}0.417 & 0 & 0.25 & 0.333\end{pmatrix}.
+\pi = \begin{pmatrix}\pi_1 & \pi_2 & \pi_3 & \pi_4\end{pmatrix} = \begin{pmatrix}0 & 0.25 & 0.333 & 0.417\end{pmatrix}.
 $$
 
 Using this, we can easily calculate the dispatch probability
