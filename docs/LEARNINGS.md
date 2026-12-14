@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-14 (knowledge@749a3e3) — narrowed (7 entries; judged the three entries dated 2026-12-14 and the two that the changed files could cover). Graduated 3 (promoted on 2026-12-14, kept for the project-specific history) / candidates 0 / deferred 0
+- **Inventory**: 2026-12-14 (knowledge@7b2b012) — narrowed (7 entries; judged the two unpromoted entries, the three dated 2026-12-14 and the one a changed file covers). Graduated 0 in the last run of the day (3 promoted earlier on 2026-12-14, kept for the project-specific history) / candidates 0 / deferred 0
 - **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
