@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-14 (knowledge@7b2b012) — narrowed (7 entries; judged the two unpromoted entries, the three dated 2026-12-14 and the one a changed file covers). Graduated 0 in the last run of the day (3 promoted earlier on 2026-12-14, kept for the project-specific history) / candidates 0 / deferred 0
+- **Inventory**: 2026-12-14 (knowledge@27df3db) — narrowed (knowledge/ unchanged since the previous run; 8 entries after one was added today). Graduated 0 in the last run of the day (3 promoted earlier on 2026-12-14, kept for the project-specific history) / candidates 1 (the entry added today) / deferred 0
 - **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
@@ -83,3 +83,10 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 - **Problem**: It passed $p_D=0.8827$, a truncation of 0.88277 (correct rounding 0.8828). The printed $\pi$ at $p=1/20$ also had two entries rounded the wrong way (0.415 and 0.329; the exact values are 0.41448 and 0.32848, so three decimals give 0.414 and 0.328), and with three-decimal entries the printed $p_D$ cannot be reproduced at all (0.8817).
 - **Lesson**: Use one tolerance per number of printed decimals (half a unit of the last digit). When the text shows intermediate values and a result, check that the printed intermediates reproduce the printed result, and print enough digits for that.
 - **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 文書に印字した数値の照合 — 許容誤差と丸め
+
+### Do not turn an expected result in a plan into the outline of the text before computing it (2026-12-14)
+
+- **Situation**: The plan for the numerical analysis of the general four-seat model (written 2025-11) contained expected results, "size 3 alone is the worst case (0.75)" and "single guests lower the occupancy", and a draft of the interpretation paragraph built on them.
+- **Problem**: Both were wrong once computed. The lowest occupancy is $(5+\sqrt{5})/10 \approx 0.724$, with sizes 2 and 3 only and $p_2 \approx 0.236$; the singles-heavy distribution has the highest occupancy of the four examples, and the single-parameter curve increases from 9/11 to 1. When the plan was rewritten on 2026-12-14, the same expectation was first copied into the outline of the paragraph without a label.
+- **Lesson**: Write the interpretation after the table and the figure exist. Before stating that an extreme lies at a corner (one group size only), search the whole set of distributions. An expectation written into a plan is labelled as an expectation.
+- **Promotion candidate**: Applies to any analysis where a plan states the expected outcome before the computation; partly covered by the section on not generalizing from one point in the formula-verification knowledge file.
