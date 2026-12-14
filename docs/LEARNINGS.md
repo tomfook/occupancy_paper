@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-14 (knowledge@2aa95cb) — narrowed (7 entries; graduation judged for the entries dated 2026-12-14). Graduated 0 / candidates 3 (handed to the next reflect) / deferred 0
+- **Inventory**: 2026-12-14 (knowledge@749a3e3) — narrowed (7 entries; judged the three entries dated 2026-12-14 and the two that the changed files could cover). Graduated 3 (promoted on 2026-12-14, kept for the project-specific history) / candidates 0 / deferred 0
 - **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
@@ -68,18 +68,18 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 - **Situation**: The two-seat example listed the dispatch probability from each state, including $p_D(0) = p_1 + p_2 = 1$ ("always dispatch").
 - **Problem**: The correct value is 0: the general formula $p_D(j)=\sum_{k=n-j+1}^{n} p_k$ is an empty sum at $j=0$, and an empty vehicle accommodates any group. Because $\pi_0 = 0$, neither $p_D$ nor $\mathrm{E}[Ocp]$ changes, so comparing the totals with the numerical solution or a simulation cannot find it. The first version of the verification chunk passed all 312 checks with the error in the text.
 - **Lesson**: Check each component that the text states (per-state values, coefficients), not only the totals derived from them. A component whose weight is zero is the case the totals never test.
-- **Promotion candidate**: Applies to any formula check: agreement of an aggregate does not verify a term that enters with zero weight
+- **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 採用前の確認
 
 ### A formula that fails under the document's convention may be written under another one (2026-12-14)
 
 - **Situation**: The Single-Parameter Model gave a matrix $T_D$ with $p_D=\pi T_D \mathbf{1}=0.8827$ and a weight vector $w$ with $\mathrm{E}[Ocp]=\pi w=0.8213$. Computed as typed at $p=1/20$ they give 1.485 and 0.725.
 - **Problem**: They were reported as wrong. They were a consistent calculation under Interpretation B in column orientation: $\pi$ against the column sums of $T_D$ gives $p_D$, and $\pi w = \mathrm{E}[x]/4$, so only the division by $p_D$ was missing. The signs were visible beforehand: the labels $\pi_0..\pi_3$, the order $(4,1,2,3)$, and 0.725 being exactly $\mathrm{E}[x]/4$. The first check used $p_2=p_3=p_4$, which cannot tell the entries apart; an asymmetric point (0.37, 0.11, 0.30, 0.22) confirmed the reading.
 - **Lesson**: A mismatch shows that the expression does not hold as typed under the stated convention, not that its content is wrong. Before reporting an error, try the other readings (row or column orientation, the other state definition), look at whether the wrong value is a recognizable quantity, and confirm at a point where the parameters differ.
-- **Promotion candidate**: Applies to checking any inherited formula: say "does not hold as typed" until the alternative conventions have been tried
+- **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 合わない式を、誤りと報告する前に
 
 ### Compare printed values with half a unit of their last digit (2026-12-14)
 
 - **Situation**: The verification chunk compared the values printed in the text with one tolerance, $5\times10^{-4}$, for three and four decimals.
-- **Problem**: It passed $p_D=0.8827$, a truncation of 0.88277 (correct rounding 0.8828). The printed $\pi$ at $p=1/20$ also had two entries rounded the wrong way (0.415, 0.329 for 0.4145, 0.3285), and with three-decimal entries the printed $p_D$ cannot be reproduced at all (0.8817).
+- **Problem**: It passed $p_D=0.8827$, a truncation of 0.88277 (correct rounding 0.8828). The printed $\pi$ at $p=1/20$ also had two entries rounded the wrong way (0.415 and 0.329; the exact values are 0.41448 and 0.32848, so three decimals give 0.414 and 0.328), and with three-decimal entries the printed $p_D$ cannot be reproduced at all (0.8817).
 - **Lesson**: Use one tolerance per number of printed decimals (half a unit of the last digit). When the text shows intermediate values and a result, check that the printed intermediates reproduce the printed result, and print enough digits for that.
-- **Promotion candidate**: Applies to any automated check of numbers quoted in a document
+- **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 文書に印字した数値の照合 — 許容誤差と丸め
