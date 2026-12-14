@@ -13,7 +13,7 @@ project:
     - theme-park
     - research-paper
   created: "2026-12-13"
-  updated: "2026-12-13"
+  updated: "2026-12-14"
 ---
 
 # Seat Occupancy Optimization
@@ -29,13 +29,14 @@ Research repository (started 2018) for theme park operation planning. Guests arr
 - **Main paper** (`occupancy.Rmd`, English): single-row case modelled as a Markov chain — transition matrix $T$ → stationary distribution $\pi$ → dispatch probability $p_D$ → expected occupancy $\mathrm{E}[Ocp]$. Covers the two-seat case in full, the four-seat case (general four-parameter model, single-parameter model), the single-rider queue, and pre-grouping strategies (Case A/B/C). Pre-grouping result: with four seats and single riders excluded, separating size-2 groups (Case A) is optimal for every distribution over sizes 2-4, because sizes 3 and 4 always ride alone and a size-2 group can only share with another size-2 group; at $p_2=p_3=p_4=1/3$ it gives 0.900 against 0.818 for a single queue.
 - **Notes** (`notes/`, Japanese): research plan (`planning.Rmd`), general $n$-seat single row (`markov_nrow.Rmd`), 4-seat × 2-row configuration solved by dynamic programming (`mnr.Rmd` + `R/sim_mnr.R`), and the roadmap (`NEXT_STEPS.md`).
 
-**Current state (2026-12-13)**: the paper is incomplete — the general Expected Occupancy section and the Conclusion are empty, there is no related-work section, and one known error is still to be fixed (state ordering in the single-parameter and single-rider sections). The pre-grouping overall occupancy was corrected on 2026-12-13 (vehicle-weighted, via the summed dispatch probability). The roadmap is Part 0 (fix foundations, add automatic verification; in progress) → Part 1 (numerical analysis of the general model) → Part A (optimal pre-sorting with $p_1>0$ and general $n$; the former Part 2 question, which of Case A/B/C is optimal where, is settled) → Part B (multi-row as an average-reward MDP) → Part C (robustness, real data, related work). See `notes/NEXT_STEPS.md`.
+**Current state (2026-12-14)**: the paper is incomplete — the general Expected Occupancy section and the Conclusion are empty, there is no related-work section, and one known error is still to be fixed (state ordering in the single-parameter and single-rider sections). The pre-grouping overall occupancy was corrected on 2026-12-13 (vehicle-weighted, via the summed dispatch probability). The automatic verification chunk was added on 2026-12-14. The roadmap is Part 0 (fix foundations; in progress, remaining: the general four-parameter Expected Occupancy section and the state order) → Part 1 (numerical analysis of the general model) → Part A (optimal pre-sorting with $p_1>0$ and general $n$; the former Part 2 question, which of Case A/B/C is optimal where, is settled) → Part B (multi-row as an average-reward MDP) → Part C (robustness, real data, related work). See `notes/NEXT_STEPS.md`.
 
 ## Tech Stack
 
 - **Language**: R (4.6), R Markdown rendered to HTML with `rmarkdown` / `knitr`
 - **Packages**: `ggplot2` (plots), `DiagrammeR` (state diagrams via GraphViz); `R/sim_mnr.R` uses tibble, dplyr, purrr, readr, modelr
 - **Symbolic verification**: SymPy (Python), used ad hoc to derive and check closed-form solutions
+- **Automatic verification**: the hidden `verification` chunk at the top of `occupancy.Rmd` (base R) compares the closed forms of the text with a numerical stationary distribution and a simulation of the seating process on every render
 - **Output**: `output/*.html` (gitignored, regenerable with `rmarkdown::render("occupancy.Rmd", output_dir = "output")`)
 
 ## Design Decisions
@@ -49,11 +50,11 @@ Research repository (started 2018) for theme park operation planning. Guests arr
 
 ## Notes
 
-- Closed-form results have been wrong before (general $\pi$, pre-grouping weights). Check every analytical formula against the numerical eigenvector solution (and ideally a simulation) before accepting it; an automatic verification chunk in `occupancy.Rmd` is planned (Part 0, Step 0.4).
+- Closed-form results have been wrong before (general $\pi$, pre-grouping weights). Check every analytical formula against the numerical eigenvector solution (and ideally a simulation) before accepting it. Since 2026-12-14 the `verification` chunk of `occupancy.Rmd` does this on every render and stops on a mismatch. It checks its R transcription of each formula, not the LaTeX: when an equation in the text is changed or a closed form is added, change the chunk in the same edit. Not covered yet: the stationary vectors of the single-parameter and single-rider sections, $T_D$ and the weight vector, the single-rider adjustment.
 - The single-row model is likely equivalent to Next-Fit online bin packing with discrete item sizes, and pre-sorting by size resembles Harmonic-type algorithms. This comes from memory and has not been confirmed by a literature search.
 - The two-row material is not reproducible as-is: `notes/mnr.Rmd` reads `mnr_sim20240417.obj`, which is not in the repository, and sourcing `R/sim_mnr.R` runs the full 0.01 grid.
 - `occupancy.Rmd` has CRLF line endings; keep them when rewriting the file (see `LEARNINGS.md`).
-- `DiagrammeR` is not installed on the current machine, so `occupancy.Rmd` cannot be rendered in full here; a copy with the two diagram chunks set to `eval=FALSE` renders.
+- `DiagrammeR` is not installed on the current machine, so `occupancy.Rmd` cannot be rendered in full here; a copy with the two diagram chunks set to `eval=FALSE` renders, and the verification chunk can be run alone (command in `CLAUDE.md`, "Verification Chunk").
 - Paper text is in English (formal academic style, see `CLAUDE.md`); working notes are in Japanese.
 
 ## Project Documentation

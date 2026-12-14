@@ -8,7 +8,8 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-13 (knowledge@a1bb270) — narrowed (all 4 entries are dated 2026-12-13, so all were judged). Graduated 2 (entries kept for the project-specific history) / candidates 0 / deferred 0
+- **Inventory**: 2026-12-14 (knowledge@24a3eb8) — full (5 entries). Graduated 0 new (2 already promoted, kept for the project-specific history) / candidates 1 (the entry added today) / deferred 0
+- **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
 
@@ -39,7 +40,7 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 
 - **Situation**: The general four-parameter stationary distribution $\pi$ and dispatch probability $p_D$ had been derived symbolically (SymPy via an LLM session, 2025-11) and written into `occupancy.Rmd`.
 - **Problem**: The formulas for $\pi_2$, $\pi_3$, $Z$ and four coefficients of $N_D$ did not satisfy $\pi T = \pi$, and stayed in the paper for about a year. The components summed to 1 and the first two balance equations held, so the result looked plausible; $N_D$ was consistent with the wrong $\pi$, so the error propagated.
-- **Lesson**: Normalization is not a check. Before a closed form goes into the paper, substitute it back into the defining equation symbolically (residual must be 0) and compare it with the numerical eigenvector solution at several parameter points, including a non-symmetric one. Automate this in a verification chunk (`notes/NEXT_STEPS.md`, Part 0, Step 0.4).
+- **Lesson**: Normalization is not a check. Before a closed form goes into the paper, substitute it back into the defining equation symbolically (residual must be 0) and compare it with the numerical eigenvector solution at several parameter points, including a non-symmetric one. Automated since 2026-12-14 by the `verification` chunk of `occupancy.Rmd`.
 - **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 採用前の確認
 
 ### Weight multiple queues by vehicles dispatched, not by groups arriving (2026-12-13)
@@ -60,3 +61,10 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 - **Problem**: The file uses CRLF line endings. Text mode read them as LF and wrote LF, so every line changed: for the committed change, `git diff --stat` would have shown 728 insertions / 661 deletions instead of 108 / 41 (the `-w` figure). Nothing failed, and only `git diff --stat` showed it. Whether the rendered output differs was not compared.
 - **Lesson**: Read and write in binary mode (or with `newline=''`) when a script rewrites an existing file, and look at `git diff --stat` right after: a line count far above the intended change means something other than the content changed. `file <path>` shows the line terminators.
 - **Promoted**: → knowledge/meta/GETTING_STARTED.md § git の差分・status が想定より膨らんだとき
+
+### A value that is multiplied by zero is not checked by any aggregate (2026-12-14)
+
+- **Situation**: The two-seat example listed the dispatch probability from each state, including $p_D(0) = p_1 + p_2 = 1$ ("always dispatch").
+- **Problem**: The correct value is 0: the general formula $p_D(j)=\sum_{k=n-j+1}^{n} p_k$ is an empty sum at $j=0$, and an empty vehicle accommodates any group. Because $\pi_0 = 0$, neither $p_D$ nor $\mathrm{E}[Ocp]$ changes, so comparing the totals with the numerical solution or a simulation cannot find it. The first version of the verification chunk passed all 312 checks with the error in the text.
+- **Lesson**: Check each component that the text states (per-state values, coefficients), not only the totals derived from them. A component whose weight is zero is the case the totals never test.
+- **Promotion candidate**: Applies to any formula check: agreement of an aggregate does not verify a term that enters with zero weight
