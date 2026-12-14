@@ -8,7 +8,7 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-14 (knowledge@27df3db) — narrowed (knowledge/ unchanged since the previous run; 8 entries after one was added today). Graduated 0 in the last run of the day (3 promoted earlier on 2026-12-14, kept for the project-specific history) / candidates 1 (the entry added today) / deferred 0
+- **Inventory**: 2026-12-14 (knowledge@e4a1de6) — narrowed (8 entries; judged the open candidate and the two unpromoted entries). Graduated 1 in the last run of the day (the candidate added today, promoted by the reflect run and kept for the project-specific history; 3 others promoted earlier on 2026-12-14) / candidates 0 / deferred 0
 - **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
@@ -89,4 +89,4 @@ Read by the label at the start of the line (`kaizen-learnings-inventory.sh`). Do
 - **Situation**: The plan for the numerical analysis of the general four-seat model (written 2025-11) contained expected results, "size 3 alone is the worst case (0.75)" and "single guests lower the occupancy", and a draft of the interpretation paragraph built on them.
 - **Problem**: Both were wrong once computed. The lowest occupancy is $(5+\sqrt{5})/10 \approx 0.724$, with sizes 2 and 3 only and $p_2 \approx 0.236$; the singles-heavy distribution has the highest occupancy of the four examples, and the single-parameter curve increases from 9/11 to 1. When the plan was rewritten on 2026-12-14, the same expectation was first copied into the outline of the paragraph without a label.
 - **Lesson**: Write the interpretation after the table and the figure exist. Before stating that an extreme lies at a corner (one group size only), search the whole set of distributions. An expectation written into a plan is labelled as an expectation.
-- **Promotion candidate**: Applies to any analysis where a plan states the expected outcome before the computation; partly covered by the section on not generalizing from one point in the formula-verification knowledge file.
+- **Promoted**: → knowledge/debugging/FORMULA_VERIFICATION.md § 計算する前の見込みを、解釈の文にしない
