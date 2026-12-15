@@ -20,8 +20,6 @@ knitr::opts_chunk$set(echo = FALSE)
 # A mismatch stops the rendering and names the expression.
 # When an equation in the text changes, change its transcription here as well;
 # when a closed form is added to the text, add it here.
-# Not covered yet: the single-rider adjustment E[Ocp] (1 + p_s) of the Single-Rider
-# Queue Case.
 
 # Closed forms of the general four-parameter model as given in the text: N_D and Z as
 # polynomials in p_1, and E[Ocp] = E[x] Z / (4 N_D). They are defined outside local()
@@ -113,6 +111,36 @@ local({
     sizes <- sample.int(n, n_sim, replace = TRUE, prob = p)
     vehicles <- sum(sapply(queues, function(q) count_vehicles(sizes[sizes %in% q], n)))
     c(p_D = vehicles / n_sim, E_Ocp = sum(sizes) / (n * vehicles))
+  }
+  # Numerical reference (b) with a single-rider queue: guests of size 1 wait in their own
+  # queue and take the seats that are empty when a vehicle of the main queue is dispatched.
+  # They never cause a dispatch. Returns the vehicles per arriving group (both queues) and
+  # the occupancy, counting only the single riders that were seated.
+  simulate_single_rider <- function(p) {
+    n <- length(p)
+    sizes <- sample.int(n, n_sim, replace = TRUE, prob = p)
+    vehicles <- 0
+    filled <- 0
+    waiting <- 0
+    seated <- 0
+    for (x in sizes) {
+      if (x == 1) {
+        waiting <- waiting + 1
+      } else if (filled + x > n) {
+        riders <- min(waiting, n - filled)
+        waiting <- waiting - riders
+        seated <- seated + riders
+        vehicles <- vehicles + 1
+        filled <- x
+      } else {
+        filled <- filled + x
+      }
+    }
+    if (filled > 0) {
+      seated <- seated + min(waiting, n - filled)
+      vehicles <- vehicles + 1
+    }
+    c(p_D = vehicles / n_sim, E_Ocp = (sum(sizes[sizes > 1]) + seated) / (n * vehicles))
   }
   set.seed(1)
 
@@ -276,10 +304,48 @@ local({
   check("p_D at p = 1/20 from the printed pi",
         sum(c(0.0207, 0.2363, 0.3285, 0.4145) * p_D_j), 0.8828, tol_print4)
   check("E[Ocp] at p = 1/20 from the printed p_D", 2.9 / (4 * 0.8828), 0.8213, tol_print4)
-  # text: values printed for the main queue of the Single-Rider Queue Case (p = 0)
-  check("pi at p = 0", one_par_pi(0), c(0, 0.25, 0.333, 0.417), tol_print)
-  check("p_D at p = 0", one_par_p_D(0), 0.9167, tol_print4)
-  check("E[Ocp] at p = 0", one_par_E(0), 0.818, tol_print)
+
+  ## Single-Rider Queue Case ---------------------------------------------------------
+  # text: the main queue receives sizes 2, 3 and 4 with probability 1/3 each, i.e. it is
+  # the Single-Parameter Model at p = 0
+  main <- single_row(c(0, 1, 1, 1) / 3)
+  check("main queue pi", c(0, 1 / 4, 1 / 3, 5 / 12), main$stat[-1])
+  check("main queue pi is the single-parameter pi at p = 0", one_par_pi(0), main$stat[-1])
+  check("main queue pi, printed", c(0, 1 / 4, 1 / 3, 5 / 12), c(0, 0.25, 0.333, 0.417), tol_print)
+  p_D_main <- 11 / 12
+  check("main queue p_D, sum over states", 1 / 4 * 2 / 3 + 1 / 3 + 5 / 12, p_D_main)
+  check("main queue p_D", p_D_main, main$p_D)
+  check("main queue p_D, printed", p_D_main, 0.9167, tol_print4)
+  check("main queue E[Ocp_{2,3,4}]", c(3 / (4 * p_D_main), 9 / 11), rep(main$E_Ocp, 2))
+  check("main queue E[Ocp_{2,3,4}], printed", 9 / 11, 0.8182, tol_print4)
+  check("main queue E[Ocp_{2,3,4}] is the single-parameter value at p = 0", one_par_E(0), 9 / 11)
+  # text: overall occupancy E[Ocp_S] for p_1 = p, p_2 = p_3 = p_4 = (1 - p) / 3, with the
+  # single guests in the single-rider queue; both forms, the threshold and the minimum
+  sr_E <- function(p) pmin(1, 3 * (3 - 2 * p) / (11 * (1 - p)))
+  check("empty seats per group of the main queue", 4 * p_D_main - 3, 2 / 3)
+  check("threshold p = 2/5 solves p = 2 (1 - p) / 3", 2 * (1 - 2 / 5) / 3, 2 / 5)
+  check("E[Ocp_S] reaches 1 at the threshold", 3 * (3 - 2 * 2 / 5) / (11 * (1 - 2 / 5)), 1)
+  # p = 0.45 is above the threshold: without the minimum the expression exceeds 1.
+  for (p in c(1 / 20, 0.3, 0.45)) {
+    check("E[Ocp_S], second form", 3 * (3 - 2 * p) / (11 * (1 - p)),
+          (3 - 2 * p) / (4 * (1 - p) * p_D_main))
+    check("single-rider queue simulation",
+          simulate_single_rider(c(p, rep((1 - p) / 3, 3))),
+          c((1 - p) * p_D_main, sr_E(p)), tol_sim)
+  }
+  # text: example at p = 1/20 and comparison with the single queue
+  p <- 1 / 20
+  check("E[Ocp_S] at p = 1/20", sr_E(p), 174 / 209)
+  check("E[Ocp_S] at p = 1/20, printed", 174 / 209, 0.8325, tol_print4)
+  check("vehicles per arriving group at p = 1/20", (1 - p) * p_D_main, 209 / 240)
+  check("vehicles per arriving group at p = 1/20, printed", 209 / 240, 0.8708, tol_print4)
+  check("single riders per group of the main queue at p = 1/20", p / (1 - p), 1 / 19)
+  check("single queue at p = 1/20, as quoted", c(one_par_E(p), one_par_p_D(p)),
+        c(0.8213, 0.8828), tol_print4)
+  ps_sr <- seq(0, 2 / 5, by = 0.001)
+  check("gain of the single-rider queue increases up to the threshold",
+        all(diff(sr_E(ps_sr) - one_par_E(ps_sr)) > 0), TRUE)
+  check("single queue at p = 2/5", one_par_E(2 / 5), 0.843, tol_print)
 
   ## Pre-grouping Case ------------------------------------------------------------
   # Per-queue reference: sizes `q` with their conditional probabilities.
@@ -921,33 +987,59 @@ $$
 
 ### Single-Rider Queue Case
 A single-rider queue is a separate queue for guests arriving alone. This system allows single riders to bypass the main queue and fill remaining empty seats in vehicles that are about to be dispatched.
-By separating single riders from the main queue, we can analyze the main queue occupancy independently and then account for the contribution of single riders.
+By separating single riders from the main queue, we can analyze the main queue independently and then account for the contribution of single riders.
 
-In this analysis, we set $p_1=0$ for the main queue, as single riders use the dedicated queue.
-The arrival probabilities for the main queue become:
-$$
-p_1=0, p_2=p_3=p_4=1/3.
-$$
+We consider the same arriving guests as in the Single-Parameter Model, i.e., $p_1=p$ and $p_2=p_3=p_4=(1-p)/3$, with $0 \leq p < 1$ so that the main queue is not empty, and change only the operation: the single guests join the single-rider queue, and the groups of size 2, 3, and 4 join the main queue.
+We assume that a single rider takes a seat only in a vehicle that is dispatched with empty seats, and waits in the single-rider queue otherwise.
+Single riders therefore never cause a dispatch, and the main queue is seated exactly as it would be without them.
 
-Then we can obtain the stationary state as:
+A group in the main queue has size 2, 3, or 4 with probability $1/3$ each, whatever the value of $p$.
+The main queue is therefore the single-row model in which the arrival probabilities of the sizes 1 to 4 are $(0, 1/3, 1/3, 1/3)$, i.e., the Single-Parameter Model at $p=0$.
+Its stationary state is:
 $$
-\pi = \begin{pmatrix}\pi_1 & \pi_2 & \pi_3 & \pi_4\end{pmatrix} = \begin{pmatrix}0 & 0.25 & 0.333 & 0.417\end{pmatrix}.
-$$
-
-Using this, we can easily calculate the dispatch probability
-$$
-p_D = 0.9167
-$$
-and the expected occupancy
-$$
-\mathrm{E}[Ocp]=0.818
+\pi = \begin{pmatrix}\pi_1 & \pi_2 & \pi_3 & \pi_4\end{pmatrix} = \begin{pmatrix}0 & 1/4 & 1/3 & 5/12\end{pmatrix} \approx \begin{pmatrix}0 & 0.25 & 0.333 & 0.417\end{pmatrix}.
 $$
 
-To obtain the overall expected occupancy, we account for single riders filling remaining empty seats.
-If the proportion of available single riders is $p_s$ (assumed to be 0.05), the adjusted expected occupancy becomes:
+Let $p_D^{(2,3,4)}$ denote the dispatch probability of the main queue, i.e., the number of vehicles dispatched per group in the main queue.
+Weighting the dispatch probability from each state by the stationary distribution, as in the Single-Parameter Model, and omitting the term of state 1 since $\pi_1=0$, we obtain
 $$
-\mathrm{E}[Ocp_S]=\mathrm{E}[Ocp](1+p_s)=0.859
+p_D^{(2,3,4)} = \frac{1}{4} \cdot \frac{2}{3} + \frac{1}{3} + \frac{5}{12} = \frac{11}{12} \approx 0.9167
 $$
+The mean group size in the main queue is 3, so by the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ the expected occupancy of the main queue alone is
+$$
+\mathrm{E}[Ocp_{2,3,4}] = \frac{3}{4 \, p_D^{(2,3,4)}} = \frac{9}{11} \approx 0.8182
+$$
+This value counts only the guests of the main queue.
+It is the value of the Single-Parameter Model at $p=0$, the lowest point of Fig.5: taken alone, the main queue is less occupied than a single queue that includes the single guests.
+
+To obtain the overall expected occupancy, we add the single riders, who take seats that the main queue leaves empty.
+The occupancy is the number of guests carried divided by the number of seats dispatched, and the identity $\mathrm{E}[Ocp] = \mathrm{E}[x]/(n \, p_D)$ expresses this ratio per arriving group.
+We therefore count both quantities per arriving group, over both queues.
+Only the groups in the main queue cause dispatches, and a share $1-p$ of the arriving groups joins the main queue, so that $(1-p) \, p_D^{(2,3,4)}$ vehicles are dispatched per arriving group.
+As long as every single rider eventually finds an empty seat, all arriving guests are carried, and the mean number of guests per arriving group is $\mathrm{E}[x] = 3-2p$, as in the Single-Parameter Model.
+The overall expected occupancy is then:
+$$
+\mathrm{E}[Ocp_S] = \frac{\mathrm{E}[x]}{4 \, (1-p) \, p_D^{(2,3,4)}} = \frac{3(3-2p)}{11(1-p)}
+$$
+
+This expression holds as long as the single riders do not outnumber the empty seats.
+The vehicles of the main queue are dispatched with $4 \, p_D^{(2,3,4)} - 3 = 2/3$ empty seats per group in the main queue, i.e., $2(1-p)/3$ empty seats per arriving group, while $p$ single riders arrive per arriving group.
+In the long run, every single rider finds a seat if $p \leq 2(1-p)/3$, i.e., if $p \leq 2/5$.
+For $p > 2/5$, single riders arrive faster than empty seats are dispatched: every vehicle leaves full, and the single-rider queue grows without bound.
+Combining the two regimes, we obtain
+$$
+\mathrm{E}[Ocp_S] = \min\left\{1, \; \frac{3(3-2p)}{11(1-p)}\right\}
+$$
+The regime $p > 2/5$, in which a part of the single guests has to be seated through the main queue, is outside the scope of this section.
+
+In case of $p=1/20$, the value used in the Single-Parameter Model,
+$$
+\mathrm{E}[Ocp_S] = \frac{174}{209} \approx 0.8325
+$$
+whereas the single queue attains 0.8213 for the same guests.
+With the single-rider queue, $(1-p) \, p_D^{(2,3,4)} = 209/240 \approx 0.8708$ vehicles are dispatched per arriving group, compared with $p_D = 0.8828$ for the single queue.
+The gain is small at this value of $p$, since only $p/(1-p) = 1/19$ single riders arrive per group in the main queue, against $2/3$ empty seats.
+The gain increases with $p$ up to the threshold: at $p=2/5$, the single-rider queue attains full occupancy, whereas the single queue attains 0.843.
 
 ### Pre-grouping Case
 
@@ -1150,7 +1242,7 @@ For $p_2 > 0$, Case B outperforms Case C when $p_4 < p_3$, Case C outperforms Ca
 
 These results demonstrate that the choice of pre-grouping strategy significantly impacts seat occupancy. For a four-seat attraction with a single-rider queue, a pre-grouping system that separates size-2 groups provides the largest benefit whatever the group size distribution. The framework established here allows operators to quantify this benefit for any given group size distribution.
 
-Note: These occupancy rates exclude single riders, who are handled through a separate queue. In practice, single riders can fill remaining empty seats, providing an additional improvement factor as shown in the Single-Rider Queue Case.
+Note: These occupancy rates exclude single riders, who are handled through a separate queue. In practice, single riders can fill remaining empty seats, which raises the occupancy further by the mechanism described in the Single-Rider Queue Case.
 
 
 ## Conclusion
