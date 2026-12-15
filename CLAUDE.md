@@ -129,6 +129,7 @@ When analyzing systems with separate queues (e.g., size-2 queue + size-3,4 queue
 - **Calculate the dispatch probability** $p_D^{(q)}$ and partial occupancy $\mathrm{E}[Ocp_{subset}]$ for each queue $q$
 - **Compute overall occupancy from the summed dispatch rates**, where $w_q$ is the share of arriving groups that enter queue $q$ and $\mathrm{E}[x]$ is the mean group size over all queues:
   $$\mathrm{E}[Ocp_{total}] = \frac{\mathrm{E}[x]}{n \sum_{q} w_q \, p_D^{(q)}}$$
+- **A queue that dispatches no vehicle** (the single-rider queue) enters the same formula with $p_D^{(q)} = 0$. Its guests count in $\mathrm{E}[x]$ only while all of them find an empty seat, so cap the result at 1 and state the threshold in the text
 - **Do not average per-queue occupancies by group share**: occupancy is guests carried divided by seats dispatched, so queues must be weighted by vehicles dispatched, not by groups arriving
 - **Clearly distinguish** between partial and overall metrics in notation
 

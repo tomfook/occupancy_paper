@@ -8,7 +8,9 @@ Project-specific lessons. Record failures, constraints, and pitfalls discovered 
 
 Written by `/kaizen-update-docs`: one line per day an inventory was made, newest first, three days at most. A promotion candidate that has no entry (one that comes from auto memory, for example) is also placed here. The format is under "Markers" below.
 
-- **Inventory**: 2026-12-14 (knowledge@e4a1de6) — narrowed (8 entries; judged the open candidate and the two unpromoted entries). Graduated 1 in the last run of the day (the candidate added today, promoted by the reflect run and kept for the project-specific history; 3 others promoted earlier on 2026-12-14) / candidates 0 / deferred 0
+- **Inventory**: 2026-12-15 (knowledge@43185aa) — narrowed (8 entries; judged the two unpromoted entries, both kept). Graduated 0 / candidates 1 (the line below, added today) / deferred 0
+- **Promotion candidate**: no entry (mutation testing, 2026-12-15) — a mutation that still passes may cancel itself in the mutated code before it says anything about the test: one of two boarding lines of a simulator was changed, the queue went negative, and the end-of-stream line subtracted the excess; with both lines changed the check stopped. Happened once
+- **Inventory**: 2026-12-14 — graduated 4, candidates 0, deferred 0
 - **Inventory**: 2026-12-13 — graduated 2, candidates 0, deferred 0
 
 ## Entry Format
